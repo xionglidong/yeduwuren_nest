@@ -530,6 +530,12 @@
       </div>
 
       <div id="student" class="tab-pane hidden fade-in">
+        <!-- 学生学习力总览 -->
+        <div class="student-learning-overview-card relative overflow-visible bg-white rounded-xl shadow-md p-6 mb-8">
+          <div id="studentLearningOverviewList" class="mt-5 flex flex-wrap items-start gap-y-2 pl-2"></div>
+          <div id="studentLearningOverviewDetail" class="absolute z-40 hidden max-w-xl rounded-2xl border border-indigo-100 bg-white p-4 shadow-2xl" style="width: min(560px, calc(100% - 32px));" aria-live="polite"></div>
+        </div>
+
         <!-- 阶段目标预测时间范围 Card -->
         <div class="bg-white rounded-xl shadow-md p-6 mb-8">
             <h3 class="text-lg font-bold text-gray-800 mb-2 flex items-center">
@@ -5784,6 +5790,162 @@ const addStudentBtn = document.getElementById('addStudentBtn'), studentGradeFilt
       };
     }
 
+    let selectedLearningOverviewStudentId = '';
+
+    function calculateStudentAnswerOverview(studentId) {
+      const records = g_records.filter(record => String(record.studentId) === String(studentId));
+      const paperMap = new Map(g_papers.map(paper => [String(paper.id), paper]));
+      const completedPaperIds = new Set();
+      let totalQuestions = 0;
+      let correctQuestions = 0;
+
+      records.forEach(record => {
+        if (record.paperId !== undefined && record.paperId !== null && record.paperId !== '') {
+          completedPaperIds.add(String(record.paperId));
+        }
+        const paper = paperMap.get(String(record.paperId));
+        const answers = Array.isArray(record.answers) ? record.answers : [];
+        const choiceCount = paper ? (parseInt(paper.questionCount, 10) || answers.length) : answers.length;
+        totalQuestions += choiceCount;
+
+        if (paper) {
+          const standardAnswers = Array.isArray(paper.answers) ? paper.answers : [];
+          const questionTypes = Array.isArray(paper.questionTypes) ? paper.questionTypes : [];
+          for (let index = 0; index < choiceCount; index++) {
+            const answerValue = typeof answers[index] === 'object' && answers[index] !== null ? answers[index].answer : answers[index];
+            const standardItem = standardAnswers[index];
+            const standardValue = typeof standardItem === 'object' && standardItem !== null ? standardItem.answer : standardItem;
+            const result = getQuestionScore(answerValue || '', standardValue || '', questionTypes[index] === 'multiple', paper.singlePoints);
+            if (result.status === 'correct') correctQuestions++;
+          }
+        }
+
+        const details = Array.isArray(record.fillInBlankDetails) ? record.fillInBlankDetails : [];
+        const fillBlankCount = paper ? (parseInt(paper.fillInBlankCount, 10) || details.length) : details.length;
+        totalQuestions += fillBlankCount;
+        for (let index = 0; index < fillBlankCount; index++) {
+          const value = details[index];
+          const maxScore = paper
+            ? (Array.isArray(paper.fbPointsArray) ? (parseFloat(paper.fbPointsArray[index]) || 0) : (parseFloat(paper.fillInBlankPoints) || 0))
+            : 0;
+          const isCorrect = typeof value === 'boolean'
+            ? value
+            : (maxScore > 0 && parseFloat(value) >= maxScore);
+          if (isCorrect) correctQuestions++;
+        }
+      });
+
+      const wrongQuestions = Math.max(0, totalQuestions - correctQuestions);
+      const accuracy = totalQuestions > 0 ? (correctQuestions / totalQuestions) * 100 : 0;
+      return {
+        completedTasks: completedPaperIds.size,
+        totalQuestions,
+        wrongQuestions,
+        accuracy
+      };
+    }
+
+    function formatLearningPower(value) {
+      const number = Number(value);
+      if (!Number.isFinite(number)) return '--';
+      return Number.isInteger(number) ? String(number) : number.toFixed(1);
+    }
+
+    function renderStudentLearningOverviewDetail(student) {
+      const detail = document.getElementById('studentLearningOverviewDetail');
+      if (!detail || !student) return;
+      const stats = calculateStudentAnswerOverview(student.id);
+      const accuracyText = stats.totalQuestions > 0 ? `${stats.accuracy.toFixed(1)}%` : '--';
+      detail.classList.remove('hidden');
+      detail.innerHTML = `
+        <span class="student-learning-popover-arrow absolute -top-2 h-4 w-4 rotate-45 border-l border-t border-indigo-100 bg-white"></span>
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h4 class="text-lg font-black text-gray-800">${escapeHtmlText(student.name || '未知学生')}</h4>
+              <span class="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-bold text-indigo-700">学习力 ${formatLearningPower(student.learningPower)}</span>
+              ${student.isArchived ? '<span class="rounded-full bg-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600">已归档</span>' : ''}
+            </div>
+            <p class="mt-1 text-xs text-gray-400">学号：${escapeHtmlText(student.id || '--')}</p>
+          </div>
+          <button type="button" id="closeStudentLearningOverviewDetail" class="rounded-full p-2 text-gray-400 hover:bg-white hover:text-gray-600" aria-label="关闭学生统计详情"><i class="fa fa-times"></i></button>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div class="rounded-xl bg-blue-50 p-3 text-center"><div class="text-[11px] font-medium text-blue-500">已作任务</div><div class="mt-1 text-xl font-black text-blue-700">${stats.completedTasks}<span class="ml-1 text-[10px] font-medium">个</span></div></div>
+          <div class="rounded-xl bg-purple-50 p-3 text-center"><div class="text-[11px] font-medium text-purple-500">做题总数</div><div class="mt-1 text-xl font-black text-purple-700">${stats.totalQuestions}<span class="ml-1 text-[10px] font-medium">题</span></div></div>
+          <div class="rounded-xl bg-rose-50 p-3 text-center"><div class="text-[11px] font-medium text-rose-500">累计错题</div><div class="mt-1 text-xl font-black text-rose-600">${stats.wrongQuestions}<span class="ml-1 text-[10px] font-medium">题</span></div></div>
+          <div class="rounded-xl bg-emerald-50 p-3 text-center"><div class="text-[11px] font-medium text-emerald-500">正确率</div><div class="mt-1 text-xl font-black text-emerald-600">${accuracyText}</div></div>
+        </div>
+        <p class="mt-2 text-right text-[10px] text-gray-400">任务按不同套题去重，其余按全部作答累计</p>`;
+      document.getElementById('closeStudentLearningOverviewDetail')?.addEventListener('click', () => {
+        selectedLearningOverviewStudentId = '';
+        renderStudentLearningOverview();
+      });
+    }
+
+    function positionStudentLearningOverviewDetail(anchor) {
+      const detail = document.getElementById('studentLearningOverviewDetail');
+      const card = detail?.closest('.student-learning-overview-card');
+      if (!detail || !card || !anchor || detail.classList.contains('hidden')) return;
+      const cardRect = card.getBoundingClientRect();
+      const anchorRect = anchor.getBoundingClientRect();
+      const detailWidth = detail.offsetWidth;
+      const anchorCenter = anchorRect.left - cardRect.left + (anchorRect.width / 2);
+      const left = Math.max(8, Math.min(anchorCenter - (detailWidth / 2), cardRect.width - detailWidth - 8));
+      detail.style.left = `${left}px`;
+      detail.style.top = `${anchorRect.bottom - cardRect.top + 10}px`;
+      const arrow = detail.querySelector('.student-learning-popover-arrow');
+      if (arrow) arrow.style.left = `${Math.max(16, Math.min(anchorCenter - left - 8, detailWidth - 32))}px`;
+    }
+
+    function renderStudentLearningOverview() {
+      const list = document.getElementById('studentLearningOverviewList');
+      const detail = document.getElementById('studentLearningOverviewDetail');
+      if (!list) return;
+      const students = Object.values(g_map).sort((a, b) => {
+        const powerDifference = (Number(b.learningPower) || 0) - (Number(a.learningPower) || 0);
+        if (powerDifference !== 0) return powerDifference;
+        return String(a.name || a.id || '').localeCompare(String(b.name || b.id || ''), 'zh-CN');
+      });
+      list.innerHTML = '';
+      if (students.length === 0) {
+        list.innerHTML = '<div class="w-full rounded-xl border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-400">暂无学生数据</div>';
+        if (detail) detail.classList.add('hidden');
+        return;
+      }
+
+      students.forEach((student, index) => {
+        const item = document.createElement('div');
+        item.className = `relative flex w-[64px] flex-col items-center text-center ${index > 0 ? '-ml-5' : ''}`;
+        const button = document.createElement('button');
+        const isSelected = String(student.id) === String(selectedLearningOverviewStudentId);
+        const displayName = Array.from(String(student.name || '未知学生')).slice(0, 3).join('');
+        button.type = 'button';
+        button.className = `student-learning-circle relative flex h-16 w-16 items-center justify-center rounded-full border-2 px-2 text-sm font-bold leading-4 shadow-sm transition hover:z-20 hover:-translate-y-1 hover:shadow-md focus:z-20 focus:outline-none focus:ring-4 focus:ring-indigo-100 ${isSelected ? 'z-10 border-indigo-600 bg-indigo-600 text-white' : 'border-white bg-gradient-to-br from-indigo-50 to-purple-100 text-indigo-800'}`;
+        button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        button.setAttribute('aria-label', `查看${student.name || student.id || '学生'}的作答统计`);
+        button.title = student.name || student.id || '未知学生';
+        button.innerHTML = `<span class="absolute -left-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-amber-400 px-1 text-[9px] font-black text-white">${index + 1}</span><span class="whitespace-nowrap">${escapeHtmlText(displayName)}</span>`;
+        button.addEventListener('click', () => {
+          selectedLearningOverviewStudentId = isSelected ? '' : String(student.id);
+          renderStudentLearningOverview();
+        });
+        item.appendChild(button);
+        list.appendChild(item);
+      });
+
+      const selectedStudent = students.find(student => String(student.id) === String(selectedLearningOverviewStudentId));
+      if (selectedStudent) {
+        renderStudentLearningOverviewDetail(selectedStudent);
+        positionStudentLearningOverviewDetail(list.querySelector('.student-learning-circle[aria-pressed="true"]'));
+      }
+      else if (detail) {
+        selectedLearningOverviewStudentId = '';
+        detail.classList.add('hidden');
+        detail.innerHTML = '';
+      }
+    }
+
     async function recalculateAllStudentsLearningPower() {
       // 学习力 = 预测分数 × 预测成功率
       const result = await fetch(`/api/v1/students/recalculate-learning-power`, {
@@ -5941,6 +6103,7 @@ const addStudentBtn = document.getElementById('addStudentBtn'), studentGradeFilt
     
    async function loadStudentPointsList() {
       const studentPoints = g_map;
+      renderStudentLearningOverview();
       let studentsArray = Object.values(studentPoints);
       const filterValue = studentGradeFilter ? studentGradeFilter.value : 'all';
 

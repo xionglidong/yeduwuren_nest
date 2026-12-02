@@ -28,7 +28,24 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .filter-input { border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px; font-size: 12px; outline: none; background: #f8fafc; transition: all 0.2s;}
     .filter-input:focus { border-color: #4F46E5; background: #fff; box-shadow: 0 0 0 2px rgba(79,70,229,0.1); }
-    @media print { .no-print { display: none !important; } }
+    .report-title { font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif; }
+    .report-number { font-family: Georgia, 'Noto Serif SC', serif; }
+    .progress-track { height: 11px; border-radius: 999px; background: #e7eee9; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: inherit; background: #0f766e; }
+    @media print {
+      @page { size: A4; margin: 12mm; }
+      body { background: white; padding: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .no-print, header, main > section:not(:last-child), #dashboardSidebar { display: none !important; }
+      main { max-width: none !important; }
+      main > section:last-child { display: block !important; padding: 0 !important; }
+      #dashboardDetails { display: block !important; width: 100% !important; }
+      #welcomeView { display: none !important; }
+      #detailView { display: block !important; }
+      #detailView > .card, #detailView > .grid { margin-bottom: 20px; }
+      #detailView .card { box-shadow: none; break-inside: auto; }
+      #progressRanking { break-inside: auto; }
+      .progress-row { break-inside: avoid; page-break-inside: avoid; }
+    }
   </style>
 </head>
 <body class="text-gray-800">
@@ -118,7 +135,7 @@
 
     <section class="grid grid-cols-12 gap-6 pb-10">
         
-        <div class="col-span-12 lg:col-span-4 flex flex-col gap-4">
+        <div id="dashboardSidebar" class="col-span-12 lg:col-span-4 flex flex-col gap-4">
             <div class="card p-5">
                 <h3 class="font-bold text-gray-800 mb-4 pb-2 border-b border-gray-100 flex items-center text-sm">
                     <i class="fa fa-filter mr-2 text-primary"></i> 深度筛选器
@@ -168,73 +185,48 @@
                     <h3 class="font-bold text-gray-700 text-sm"><i class="fa fa-list-ul mr-2 text-primary"></i>匹配的任务记录</h3>
                     <span id="matchCount" class="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-bold">0</span>
                 </div>
+                <div class="border-b border-gray-100 px-4 py-3 no-print">
+                    <label for="taskNameFilter" class="sr-only">按任务名称筛选</label>
+                    <div class="relative"><i class="fa fa-search absolute left-3 top-2.5 text-xs text-gray-400"></i><input id="taskNameFilter" type="search" placeholder="搜索任务名称" oninput="renderExamList()" class="filter-input w-full pl-8" autocomplete="off"></div>
+                </div>
+                <div class="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-2 text-xs no-print">
+                    <span id="selectedTaskCount" class="font-bold text-teal-700">已选 0 项</span>
+                    <div class="flex gap-3"><button type="button" id="selectAllTasks" class="font-bold text-teal-700 hover:underline">全选</button><button type="button" id="clearSelectedTasks" class="text-gray-500 hover:underline">清空</button></div>
+                </div>
                 <div id="examList" class="flex-grow overflow-y-auto p-2 space-y-2 no-scrollbar bg-gray-50/50">
                     <div class="text-center py-10 text-gray-400 text-sm">正在读取数据...</div>
                 </div>
             </div>
         </div>
 
-        <div class="col-span-12 lg:col-span-8 flex flex-col">
+        <div id="dashboardDetails" class="col-span-12 lg:col-span-8 flex flex-col">
             <div id="welcomeView" class="card flex-grow flex flex-col items-center justify-center text-gray-400 border-dashed border-2 bg-gray-50/30">
                 <i class="fa fa-hand-o-left text-5xl mb-4 text-gray-300"></i>
-                <p class="font-medium">请在左侧点击任意任务，查看深层分析数据</p>
+                <p class="font-medium">请在左侧勾选任务，查看学生完成进度</p>
             </div>
 
-            <div id="detailView" class="hidden flex flex-col gap-6">
-                
-                <div class="card p-5 bg-gradient-to-r from-gray-800 to-gray-700 text-white shadow-lg">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <span id="detailTypeBadge" class="text-[10px] px-2 py-1 rounded border border-gray-500 text-gray-300 uppercase font-bold mb-2 inline-block">类型</span>
-                            <h2 id="detailPaperName" class="text-2xl font-bold tracking-wide">任务名称加载中</h2>
-                            <p class="text-gray-400 text-xs mt-1"><i class="fa fa-clock-o mr-1"></i> <span id="detailPaperDate">日期</span></p>
+            <div id="detailView" class="hidden flex flex-col gap-5">
+                <div class="card overflow-hidden border-0 bg-[#142B3B] text-white">
+                    <div class="border-b border-white/10 px-6 py-5 sm:px-8">
+                        <div class="flex flex-wrap items-start justify-between gap-4">
+                            <div><p class="text-xs font-bold tracking-[0.2em] text-[#9DD6CA]">CLASS PROGRESS REPORT</p><h2 class="report-title mt-2 text-2xl font-bold sm:text-3xl">任务完成进度</h2><p id="detailScope" class="mt-2 text-sm text-slate-300"></p></div>
+                            <button type="button" onclick="window.print()" class="no-print rounded-lg border border-white/20 px-3 py-2 text-xs font-bold text-white hover:bg-white/10"><i class="fa fa-print mr-1"></i>打印 / 保存 PDF</button>
                         </div>
-                        <div class="text-right">
-                            <div class="text-[10px] text-gray-400 font-bold uppercase">满分</div>
-                            <div id="detailPaperTotal" class="text-3xl font-black text-accent">100</div>
-                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 divide-x divide-white/10 sm:grid-cols-4">
+                        <div class="px-6 py-5"><p class="text-xs text-slate-300">已选任务</p><p id="selectedTasksStat" class="report-number mt-1 text-3xl font-bold text-white">0</p></div>
+                        <div class="px-6 py-5"><p class="text-xs text-slate-300">参与学生</p><p id="participatingStudentsStat" class="report-number mt-1 text-3xl font-bold text-white">0</p></div>
+                        <div class="px-6 py-5"><p class="text-xs text-slate-300">全部完成</p><p id="completedStudentsStat" class="report-number mt-1 text-3xl font-bold text-[#9DD6CA]">0</p></div>
+                        <div class="px-6 py-5"><p class="text-xs text-slate-300">平均完成度</p><p id="averageProgressStat" class="report-number mt-1 text-3xl font-bold text-[#F5CF8D]">0%</p></div>
                     </div>
                 </div>
-
-                <div class="grid grid-cols-3 gap-4">
-                    <div class="card p-5 border-l-4 border-primary shadow-sm relative">
-                        <div class="text-xs text-gray-500 font-bold mb-1" id="statBox1Label">班级平均分</div>
-                        <div class="text-3xl font-black text-gray-800" id="statBox1Value">--</div>
-                    </div>
-                    <div class="card p-5 border-l-4 border-green-500 shadow-sm relative">
-                        <div class="text-xs text-gray-500 font-bold mb-1" id="statBox2Label">最高分</div>
-                        <div class="text-3xl font-black text-gray-800" id="statBox2Value">--</div>
-                    </div>
-                    <div class="card p-5 border-l-4 border-orange-500 shadow-sm relative">
-                        <div class="text-xs text-gray-500 font-bold mb-1" id="statBox3Label">及格率</div>
-                        <div class="text-3xl font-black text-gray-800" id="statBox3Value">--%</div>
-                    </div>
+                <div class="card p-5 sm:p-7">
+                    <div class="flex flex-wrap items-end justify-between gap-2 border-b border-gray-100 pb-4"><div><p class="text-[11px] font-bold tracking-[0.16em] text-teal-700">LEARNING PROGRESS</p><h3 class="report-title mt-1 text-xl font-bold text-[#142B3B]">学习任务进度排行</h3></div></div>
+                    <div id="progressRanking" class="mt-5 space-y-4"></div>
                 </div>
-
-                <div class="grid grid-cols-2 gap-6">
-                    <div class="card p-5 flex flex-col min-h-[45vh]">
-                        <h4 class="font-bold text-gray-700 mb-4 text-sm"><i class="fa fa-pie-chart mr-2 text-indigo-500"></i>分数段布</h4>
-                        <div class="flex-grow relative w-full h-full">
-                            <canvas id="distChart"></canvas>
-                        </div>
-                    </div>
-                    <div class="card p-0 flex flex-col min-h-[45vh] overflow-hidden">
-                        <div class="p-4 border-b border-gray-100 bg-gray-50">
-                            <h4 class="font-bold text-gray-700 text-sm"><i class="fa fa-trophy mr-2 text-yellow-500"></i>成绩排行榜</h4>
-                        </div>
-                        <div class="overflow-y-auto flex-grow text-sm bg-white p-2">
-                            <table class="w-full text-left">
-                                <thead class="bg-white">
-                                    <tr class="text-gray-400 text-[10px] uppercase border-b border-gray-100">
-                                        <th class="py-2 pl-2 w-16">排名</th>
-                                        <th>姓名</th>
-                                        <th class="text-right pr-2">得分</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="rankTableBody" class="divide-y divide-gray-50 text-gray-600"></tbody>
-                            </table>
-                        </div>
-                    </div>
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div class="card border-l-4 border-l-teal-700 p-5 sm:p-6"><p class="text-xs font-bold tracking-wide text-gray-500">累计完成题目数</p><p id="completedQuestionsStat" class="report-number mt-3 text-4xl font-bold text-[#142B3B]">0</p><p class="mt-2 text-xs text-gray-500">所选任务的已完成试卷题数合计</p></div>
+                    <div class="card border-l-4 border-l-[#C78A2B] p-5 sm:p-6"><p class="text-xs font-bold tracking-wide text-gray-500">累计完成试卷数</p><p id="completedPapersStat" class="report-number mt-3 text-4xl font-bold text-[#142B3B]">0</p><p class="mt-2 text-xs text-gray-500">按学生与试卷去重，重做不重复计数</p></div>
                 </div>
             </div>
         </div>
@@ -245,8 +237,18 @@
     const KEYS = { POINTS: 'studentPoints', ANSWERS: 'studentAnswers', PAPERS: 'gradePapers', HIDDEN_WRONG: 'hiddenWrongQuestions' };
     let g_allAns = [], g_papers = [], g_students = {};
     let g_hiddenWrong = [];
-    let g_distChart = null, g_trendChart = null, g_typeChart = null;
+    let g_trendChart = null, g_typeChart = null;
     let g_wrongRankPage = 1, g_wrongRankItems = [];
+    const selectedTaskIds = new Set();
+    let matchedTasks = [];
+    const escapeDashboardText = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    function canStudentViewTask(student, paper) {
+        const targetIds = Array.isArray(paper.targetStudentIds) ? paper.targetStudentIds : [];
+        if (targetIds.length && !targetIds.some(id => String(id) === String(student.id))) return false;
+        const studentGrade = { '高一': 'grade1', '高二': 'grade2', '高三': 'grade3' }[student.grade];
+        const paperGrade = String(paper.grade || '');
+        return !studentGrade || !['grade1', 'grade2', 'grade3'].includes(paperGrade) || studentGrade === paperGrade;
+    }
 
     // 直接调用 RESTful 接口获取数据
     window.addEventListener('DOMContentLoaded', async () => {
@@ -506,6 +508,21 @@
 
     // ================== 筛选器逻辑 ==================
     function initFilters() {
+        document.getElementById('selectAllTasks').addEventListener('click', () => {
+            document.querySelectorAll('#examList input[data-paper-id]').forEach(checkbox => selectedTaskIds.add(checkbox.dataset.paperId));
+            renderExamList();
+        });
+        document.getElementById('clearSelectedTasks').addEventListener('click', () => {
+            selectedTaskIds.clear();
+            renderExamList();
+        });
+        document.getElementById('examList').addEventListener('change', event => {
+            const checkbox = event.target.closest('input[data-paper-id]');
+            if (!checkbox) return;
+            if (checkbox.checked) selectedTaskIds.add(checkbox.dataset.paperId);
+            else selectedTaskIds.delete(checkbox.dataset.paperId);
+            renderExamList();
+        });
         const grades = [...new Set(Object.values(g_students).map(s => s.grade).filter(Boolean))];
         const gradeSel = document.getElementById('gradeFilter');
         gradeSel.innerHTML = '<option value="all">全部年级</option>';
@@ -519,7 +536,17 @@
         updateStudentDropdown();
     }
 
-    function resetFilters() { initFilters(); }
+    function resetFilters() {
+        document.getElementById('gradeFilter').value = 'all';
+        document.getElementById('typeFilter').value = 'all';
+        document.getElementById('studentFilter').value = 'all';
+        document.getElementById('taskNameFilter').value = '';
+        const end = new Date(), start = new Date();
+        start.setMonth(start.getMonth() - 1);
+        document.getElementById('endDate').value = end.toISOString().split('T')[0];
+        document.getElementById('startDate').value = start.toISOString().split('T')[0];
+        updateStudentDropdown();
+    }
 
     function updateStudentDropdown() {
         const grade = document.getElementById('gradeFilter').value;
@@ -542,9 +569,11 @@
         const typeF = document.getElementById('typeFilter').value;
         const gradeF = document.getElementById('gradeFilter').value;
         const stuF = document.getElementById('studentFilter').value;
+        const nameQuery = document.getElementById('taskNameFilter').value.trim().toLocaleLowerCase('zh-CN');
         const sDate = new Date(document.getElementById('startDate').value || '2000-01-01');
         const eDate = new Date(document.getElementById('endDate').value || '2100-01-01');
         eDate.setHours(23, 59, 59);
+        const eligibleStudents = Object.entries(g_students).map(([key, student]) => ({ ...student, id: student.id ?? key }));
 
         let filteredPapers = g_papers.filter(p => {
             const d = new Date(p.createTime);
@@ -553,156 +582,108 @@
             const pType = p.type || 'test';
             if (typeF !== 'all' && pType !== typeF) return false;
             
-            // 必须有相关学生的提交记录才显示该卷子
-            const relevantAns = g_allAns.filter(a => a.paperId === p.id);
-            if (stuF !== 'all') return relevantAns.some(a => a.studentId === stuF);
-            if (gradeF !== 'all') return relevantAns.some(a => g_students[a.studentId]?.grade === gradeF);
-            
-            return relevantAns.length > 0; // 即使全部都没选，也只显示有作答的卷子
+            if (stuF !== 'all') return eligibleStudents.some(student => String(student.id) === stuF && canStudentViewTask(student, p));
+            return eligibleStudents.some(student => (gradeF === 'all' || student.grade === gradeF) && canStudentViewTask(student, p));
         });
 
         filteredPapers.sort((a,b) => new Date(b.createTime) - new Date(a.createTime));
-        document.getElementById('matchCount').innerText = filteredPapers.length;
+        matchedTasks = filteredPapers;
+        const visiblePapers = nameQuery ? filteredPapers.filter(p => String(p.name || '').toLocaleLowerCase('zh-CN').includes(nameQuery)) : filteredPapers;
+        const visibleIds = new Set(filteredPapers.map(p => String(p.id)));
+        for (const id of selectedTaskIds) if (!visibleIds.has(id)) selectedTaskIds.delete(id);
+        document.getElementById('matchCount').innerText = visiblePapers.length;
+        document.getElementById('selectedTaskCount').textContent = `已选 ${selectedTaskIds.size} 项`;
 
-        if(filteredPapers.length === 0) {
+        if(visiblePapers.length === 0) {
             container.innerHTML = '<div class="text-center py-10 text-gray-400 text-sm">暂无匹配记录</div>';
+            renderSelectedTaskDetail();
             return;
         }
 
-        let html = '';
-        filteredPapers.forEach(p => {
+        container.innerHTML = '';
+        visiblePapers.forEach(p => {
             const dateStr = p.createTime ? p.createTime.split('T')[0] : '未知';
-            let results = g_allAns.filter(a => a.paperId === p.id);
-            if (stuF !== 'all') results = results.filter(a => a.studentId === stuF);
+            let results = g_allAns.filter(a => String(a.paperId) === String(p.id));
+            if (stuF !== 'all') results = results.filter(a => String(a.studentId) === stuF);
             else if (gradeF !== 'all') results = results.filter(a => g_students[a.studentId]?.grade === gradeF);
-            
-            const pType = p.type || 'test';
-            const colorClass = pType === 'test' ? 'text-blue-500' : (pType === 'homework' ? 'text-green-500' : 'text-orange-500');
-            const iconClass = pType === 'test' ? 'fa-pencil-square-o' : (pType === 'homework' ? 'fa-book' : 'fa-camera');
-
-            html += `
-                <div onclick="showPaperDetail('${p.id}', this)" class="exam-item group p-3 rounded-lg border border-transparent bg-white shadow-sm hover:border-primary hover:shadow-md cursor-pointer transition-all relative overflow-hidden">
-                    <div class="absolute left-0 top-0 bottom-0 w-1 ${pType==='test'?'bg-blue-500':(pType==='homework'?'bg-green-500':'bg-orange-500')}"></div>
-                    <div class="flex justify-between items-start pl-2">
-                        <div class="font-bold text-gray-800 text-sm truncate pr-2 w-full">${p.name}</div>
-                    </div>
-                    <div class="flex justify-between items-center text-[10px] text-gray-400 mt-2 pl-2">
-                        <span class="${colorClass} font-bold bg-gray-50 px-1.5 py-0.5 rounded"><i class="fa ${iconClass} mr-1"></i>作答: ${results.length}人</span>
-                        <span>${dateStr}</span>
-                    </div>
-                </div>
-            `;
+            const checked = selectedTaskIds.has(String(p.id));
+            const label = document.createElement('label');
+            label.className = `flex cursor-pointer gap-3 rounded-xl border p-3 shadow-sm transition ${checked ? 'border-teal-600 bg-teal-50' : 'border-gray-100 bg-white hover:border-teal-300'}`;
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox'; checkbox.dataset.paperId = String(p.id); checkbox.checked = checked;
+            checkbox.className = 'mt-1 h-4 w-4 shrink-0 accent-teal-700';
+            const content = document.createElement('div');
+            content.className = 'min-w-0 flex-1';
+            content.innerHTML = `<div class="truncate text-sm font-bold text-slate-800">${escapeDashboardText(p.name)}</div><div class="mt-2 flex justify-between text-[11px] text-gray-500"><span>${new Set(results.map(r => String(r.studentId))).size} 人已提交</span><span>${escapeDashboardText(dateStr)}</span></div>`;
+            label.append(checkbox, content);
+            container.appendChild(label);
         });
-        container.innerHTML = html;
+        renderSelectedTaskDetail();
     }
 
     // ================== 右侧动态详情展示 ==================
-    async function showPaperDetail(paperId, element) {
-        document.querySelectorAll('.exam-item').forEach(el => el.classList.remove('ring-2','ring-primary'));
-        element.classList.add('ring-2','ring-primary');
-        document.getElementById('welcomeView').classList.add('hidden');
-        document.getElementById('detailView').classList.remove('hidden');
+    function renderSelectedTaskDetail() {
+        const papers = matchedTasks.filter(p => selectedTaskIds.has(String(p.id)));
+        document.getElementById('welcomeView').classList.toggle('hidden', papers.length > 0);
+        document.getElementById('detailView').classList.toggle('hidden', papers.length === 0);
+        if (!papers.length) return;
 
-        const stuF = document.getElementById('studentFilter').value;
-        const gradeF = document.getElementById('gradeFilter').value;
-        const paper = g_papers.find(p => p.id === paperId);
-        
-        // UI 更新
-        const typeMap = { test: '课上测试', homework: '作业提交', correction: '整理错题' };
-        document.getElementById('detailTypeBadge').innerText = typeMap[paper.type || 'test'];
-        document.getElementById('detailPaperName').innerText = paper.name;
-        document.getElementById('detailPaperDate').innerText = paper.createTime || '未知时间';
-        document.getElementById('detailPaperTotal').innerText = paper.totalPoints;
+        const grade = document.getElementById('gradeFilter').value;
+        const studentId = document.getElementById('studentFilter').value;
+        const paperIds = new Set(papers.map(p => String(p.id)));
+        const paperMap = new Map(papers.map(p => [String(p.id), p]));
+        const completedByStudent = new Map();
+        Object.entries(g_students).forEach(([key, student]) => {
+            const id = String(student.id ?? key);
+            if (studentId !== 'all' && id !== studentId) return;
+            if (studentId === 'all' && grade !== 'all' && student.grade !== grade) return;
+            if (papers.some(paper => canStudentViewTask({ ...student, id }, paper))) completedByStudent.set(id, new Set());
+        });
+        g_allAns.forEach(record => {
+            const id = String(record.studentId ?? '');
+            if (!completedByStudent.has(id) || !paperIds.has(String(record.paperId))) return;
+            const paper = paperMap.get(String(record.paperId));
+            if (!canStudentViewTask({ ...g_students[id], id }, paper)) return;
+            if (record.status !== undefined && Number(record.status) !== 1) return;
+            completedByStudent.get(id).add(String(record.paperId));
+        });
+        const rows = [...completedByStudent].map(([id, completed]) => ({
+            id, name: g_students[id]?.name || g_allAns.find(r => String(r.studentId) === id)?.studentName || id,
+            completed: completed.size, remaining: papers.length - completed.size,
+            percent: Math.round(completed.size / papers.length * 100)
+        })).sort((a, b) => b.completed - a.completed || a.name.localeCompare(b.name, 'zh-CN'));
+        const fullyCompleted = rows.filter(row => row.remaining === 0).length;
+        const average = rows.length ? Math.round(rows.reduce((sum, row) => sum + row.completed, 0) / (rows.length * papers.length) * 100) : 0;
+        const scopeName = studentId !== 'all' ? (g_students[studentId]?.name || studentId) : (grade === 'all' ? '全部学生' : grade);
+        const selectedDates = papers.map(p => new Date(p.createTime)).filter(d => !Number.isNaN(d.getTime())).sort((a,b) => a-b);
+        const dateRange = selectedDates.length ? `${selectedDates[0].toLocaleDateString('zh-CN')} — ${selectedDates[selectedDates.length-1].toLocaleDateString('zh-CN')}` : '任务日期未记录';
+        document.getElementById('detailScope').textContent = `${scopeName} · ${dateRange}`;
+        document.getElementById('selectedTasksStat').textContent = papers.length;
+        document.getElementById('participatingStudentsStat').textContent = rows.length;
+        document.getElementById('completedStudentsStat').textContent = fullyCompleted;
+        document.getElementById('averageProgressStat').textContent = `${average}%`;
+        const completedPapers = [...completedByStudent.values()].reduce((sum, completed) => sum + completed.size, 0);
+        const completedQuestions = [...completedByStudent.values()].reduce((sum, completed) => sum + [...completed].reduce((count, id) => {
+            const paper = paperMap.get(id);
+            return count + Math.max(0, Number(paper?.questionCount) || 0) + Math.max(0, Number(paper?.fillInBlankCount) || 0);
+        }, 0), 0);
+        document.getElementById('completedPapersStat').textContent = completedPapers.toLocaleString('zh-CN');
+        document.getElementById('completedQuestionsStat').textContent = completedQuestions.toLocaleString('zh-CN');
 
-        // 获取特定群体的成绩
-        let records = g_allAns.filter(a => a.paperId === paperId);
-        let classRecords = [...records]; // 保存整个班级的数据用于计算排名
-        
-        if (stuF !== 'all') records = records.filter(a => a.studentId === stuF);
-        else if (gradeF !== 'all') records = records.filter(a => g_students[a.studentId]?.grade === gradeF);
-        
-        records.sort((a,b) => b.score - a.score);
-        classRecords.sort((a,b) => b.score - a.score);
-
-        const scores = records.map(r => r.score);
-        
-        // 🚀 核心：智能判断显示的是“班级宏观数据”还是“单人微观数据”
-        if (stuF !== 'all' && records.length === 1) {
-            // 单人模式
-            const myScore = records[0].score;
-            const classScores = classRecords.map(r => r.score);
-            const classAvg = (classScores.reduce((a,b)=>a+b,0) / classScores.length).toFixed(1);
-            
-            // 计算名次
-            let myRank = 1;
-            classScores.forEach(s => { if(s > myScore) myRank++; });
-
-            document.getElementById('statBox1Label').innerText = '该生得分';
-            document.getElementById('statBox1Value').innerText = myScore;
-            
-            document.getElementById('statBox2Label').innerText = '班级平均';
-            document.getElementById('statBox2Value').innerText = classAvg;
-            
-            document.getElementById('statBox3Label').innerText = '当前名次';
-            document.getElementById('statBox3Value').innerHTML = `<span class="text-xl">第</span>${myRank}<span class="text-xl">名</span>`;
-        } else {
-            // 群体/班级模式
-            const maxScore = scores.length > 0 ? Math.max(...scores) : 0;
-            const avgScore = scores.length > 0 ? (scores.reduce((a,b)=>a+b,0) / scores.length).toFixed(1) : 0;
-            const passCount = scores.filter(s => s >= paper.totalPoints * 0.6).length;
-            const passRate = scores.length > 0 ? (passCount / scores.length * 100).toFixed(0) : 0;
-
-            document.getElementById('statBox1Label').innerText = '班级平均分';
-            document.getElementById('statBox1Value').innerText = avgScore;
-            
-            document.getElementById('statBox2Label').innerText = '最高分';
-            document.getElementById('statBox2Value').innerText = maxScore;
-            
-            document.getElementById('statBox3Label').innerText = '及格率';
-            document.getElementById('statBox3Value').innerText = passRate + '%';
-        }
-
-        renderDistributionChart(scores, paper.totalPoints);
-        renderRankTable(records, paper.totalPoints, stuF);
+        const ranking = document.getElementById('progressRanking');
+        const levels = [...new Set(rows.map(row => row.completed))].sort((a, b) => b - a);
+        ranking.innerHTML = levels.length ? levels.map(completed => {
+            const students = rows.filter(row => row.completed === completed);
+            const percent = Math.round(completed / papers.length * 100);
+            const color = percent === 100 ? '#0F766E' : percent === 0 ? '#6B7280' : percent >= 50 ? '#C78A2B' : '#C96D56';
+            return `<div class="progress-row rounded-xl border border-[#E3EBE8] bg-[#FAFCFA] p-4 sm:p-5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2"><div><span class="report-number text-2xl font-bold" style="color:${color}">${percent}%</span><span class="ml-2 text-xs font-medium text-gray-500">完成 ${completed}/${papers.length} 项</span></div><span class="text-xs font-bold text-gray-500">${students.length} 人</span></div>
+                <div class="progress-track mt-3" role="progressbar" aria-label="完成 ${completed} 项任务的进度" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width:${percent}%; background:${color}"></div></div>
+                <div class="mt-3 flex flex-wrap gap-2">${students.map(row => `<span class="rounded-full border border-[#D5E5DF] bg-white px-3 py-1 text-xs font-bold text-[#26443F]">${escapeDashboardText(row.name)}</span>`).join('')}</div>
+            </div>`;
+        }).join('') : '<p class="rounded-xl bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">所选范围内没有可查看这些任务的学生</p>';
     }
 
-    function renderDistributionChart(scores, total) {
-        const dist = { s: 0, a: 0, b: 0, c: 0 };
-        scores.forEach(s => {
-            const ratio = s / total;
-            if(ratio >= 0.9) dist.s++; else if(ratio >= 0.8) dist.a++; else if(ratio >= 0.6) dist.b++; else dist.c++;
-        });
-
-        if(g_distChart) g_distChart.destroy();
-        g_distChart = new Chart(document.getElementById('distChart').getContext('2d'), {
-            type: 'doughnut',
-            data: { labels: ['优秀(90%+)','良好(80%+)','及格(60%+)','待提高'], datasets: [{ data: [dist.s, dist.a, dist.b, dist.c], backgroundColor: ['#10B981', '#3B82F6', '#F59E0B', '#EF4444'], borderWidth: 2, borderColor: '#ffffff' }] },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } } }, cutout: '65%' }
-        });
-    }
-
-    function renderRankTable(records, total, highlightStuId) {
-        const tbody = document.getElementById('rankTableBody');
-        let html = '';
-        records.forEach((r, idx) => {
-            const name = r.studentName || (g_students[r.studentId]?.name) || r.studentId;
-            let rankTag = `<span class="text-gray-400 font-bold w-4 inline-block">${idx+1}</span>`;
-            if(idx === 0) rankTag = `<i class="fa fa-trophy text-yellow-400 text-sm"></i>`;
-            
-            const ratio = total > 0 ? r.score / total : 0;
-            const scoreColor = ratio >= 0.9 ? 'text-green-600' : (ratio < 0.6 ? 'text-red-500' : 'text-gray-700');
-            const highlightClass = r.studentId === highlightStuId ? 'bg-indigo-50 border-l-2 border-indigo-500' : '';
-
-            html += `
-                <tr class="hover:bg-gray-50 transition border-b border-gray-50 ${highlightClass}">
-                    <td class="py-3 pl-3">${rankTag}</td>
-                    <td class="font-bold text-gray-700 text-xs">${name}</td>
-                    <td class="text-right pr-3 font-black text-sm ${scoreColor}">${r.score}</td>
-                </tr>
-            `;
-        });
-        tbody.innerHTML = html;
-    }
   </script>
 </body>
 </html>
