@@ -532,6 +532,7 @@
       <div id="student" class="tab-pane hidden fade-in">
         <!-- 学生学习力总览 -->
         <div class="student-learning-overview-card relative overflow-visible bg-white rounded-xl shadow-md p-6 mb-8">
+          <div class="flex items-center justify-between gap-3"><h3 class="text-lg font-bold text-gray-800">学生学习力总览</h3><select id="studentLearningOverviewGrade" class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700" aria-label="筛选学生年级"><option value="all">全部年级</option><option value="高一">高一</option><option value="高二">高二</option><option value="高三">高三</option></select></div>
           <div id="studentLearningOverviewList" class="mt-5 flex flex-wrap items-start gap-y-2 pl-2"></div>
           <div id="studentLearningOverviewDetail" class="absolute z-40 hidden max-w-xl rounded-2xl border border-indigo-100 bg-white p-4 shadow-2xl" style="width: min(560px, calc(100% - 32px));" aria-live="polite"></div>
         </div>
@@ -5792,55 +5793,84 @@ const addStudentBtn = document.getElementById('addStudentBtn'), studentGradeFilt
 
     let selectedLearningOverviewStudentId = '';
 
+    function getStudentCategoryPapers(student) {
+      const grade = { '高一': 'grade1', '高二': 'grade2', '高三': 'grade3' }[student.grade];
+      const categoryIds = new Set(g_categories.filter(category => !category.isArchived).map(category => String(category.id)));
+      return g_papers.filter(paper => {
+        if (isArchivedPaper(paper)) return false;
+        if (!getPaperCategoryIds(paper).some(id => categoryIds.has(String(id)))) return false;
+        const targets = Array.isArray(paper.targetStudentIds) ? paper.targetStudentIds : [];
+        if (targets.length && !targets.some(id => String(id) === String(student.id))) return false;
+        return !grade || !['grade1', 'grade2', 'grade3'].includes(String(paper.grade)) || grade === paper.grade;
+      }).sort((a, b) => new Date(b.createTime) - new Date(a.createTime));
+    }
+
+    function getUnfinishedStudentTasks(student) {
+      const answeredIds = new Set(g_records.filter(record => String(record.studentId) === String(student.id)).map(record => String(record.paperId)));
+      return getStudentCategoryPapers(student).filter(paper => !isPaperExpired(paper) && !answeredIds.has(String(paper.id)));
+    }
+
+    function getUncorrectedStudentTasks(student) {
+      const recordsByPaper = new Map();
+      g_records.filter(record => String(record.studentId) === String(student.id)).forEach(record => {
+        const id = String(record.paperId);
+        const latest = recordsByPaper.get(id);
+        const time = new Date(String(record.submitTime || '').replace(/-/g, '/')).getTime() || 0;
+        const latestTime = latest ? (new Date(String(latest.submitTime || '').replace(/-/g, '/')).getTime() || 0) : -1;
+        if (!latest || time > latestTime) recordsByPaper.set(id, record);
+      });
+      return getStudentCategoryPapers(student).filter(paper => {
+        const record = recordsByPaper.get(String(paper.id));
+        if (!record || Number(record.status) === 0) return false;
+        const submittedFillCount = Array.isArray(record.fillInBlankAnswered) ? record.fillInBlankAnswered.length : (Array.isArray(record.fillInBlankDetails) ? record.fillInBlankDetails.length : 0);
+        if (Number(paper.questionCount || 0) > (Array.isArray(record.answers) ? record.answers.length : 0) || Number(paper.fillInBlankCount || 0) > submittedFillCount) return false;
+        return getRecordTotalScore(record, paper) < Number(paper.totalPoints) && !(Array.isArray(record.correctionImages) && record.correctionImages.length);
+      });
+    }
+
     function calculateStudentAnswerOverview(studentId) {
       const records = g_records.filter(record => String(record.studentId) === String(studentId));
       const paperMap = new Map(g_papers.map(paper => [String(paper.id), paper]));
-      const completedPaperIds = new Set();
+      const firstRecords = records.filter(record => record.isFirstSubmission);
+      const visiblePapers = new Map(g_papers.filter(paper =>
+        !isArchivedPaper(paper) &&
+        (!Array.isArray(paper.targetStudentIds) || paper.targetStudentIds.length === 0 || paper.targetStudentIds.some(id => String(id) === String(studentId)))
+      ).map(paper => [String(paper.id), paper]));
+      const wrongQuestionKeys = new Set();
       let totalQuestions = 0;
-      let correctQuestions = 0;
+      let totalScore = 0;
+      let totalPoints = 0;
 
-      records.forEach(record => {
-        if (record.paperId !== undefined && record.paperId !== null && record.paperId !== '') {
-          completedPaperIds.add(String(record.paperId));
-        }
+      firstRecords.forEach(record => {
         const paper = paperMap.get(String(record.paperId));
-        const answers = Array.isArray(record.answers) ? record.answers : [];
-        const choiceCount = paper ? (parseInt(paper.questionCount, 10) || answers.length) : answers.length;
-        totalQuestions += choiceCount;
-
         if (paper) {
-          const standardAnswers = Array.isArray(paper.answers) ? paper.answers : [];
-          const questionTypes = Array.isArray(paper.questionTypes) ? paper.questionTypes : [];
-          for (let index = 0; index < choiceCount; index++) {
-            const answerValue = typeof answers[index] === 'object' && answers[index] !== null ? answers[index].answer : answers[index];
-            const standardItem = standardAnswers[index];
-            const standardValue = typeof standardItem === 'object' && standardItem !== null ? standardItem.answer : standardItem;
-            const result = getQuestionScore(answerValue || '', standardValue || '', questionTypes[index] === 'multiple', paper.singlePoints);
-            if (result.status === 'correct') correctQuestions++;
-          }
+          totalQuestions += Array.isArray(paper.answers) ? paper.answers.length : 0;
+          totalQuestions += getPaperFillBlankConfig(paper).length || (parseInt(paper.fillInBlankCount, 10) || 0);
+          totalScore += Number(record.score) || 0;
+          totalPoints += Number(record.totalPoints) || 0;
         }
-
+        const visiblePaper = visiblePapers.get(String(record.paperId));
+        if (!visiblePaper) return;
+        const answers = Array.isArray(record.answers) ? record.answers : [];
+        const standardAnswers = Array.isArray(visiblePaper.answers) ? visiblePaper.answers : [];
+        answers.forEach((answer, index) => {
+          const standard = standardAnswers[index];
+          const expected = typeof standard === 'object' && standard !== null ? standard.answer : standard;
+          if (answer !== expected) wrongQuestionKeys.add(`${visiblePaper.id}_mc_${index}`);
+        });
         const details = Array.isArray(record.fillInBlankDetails) ? record.fillInBlankDetails : [];
-        const fillBlankCount = paper ? (parseInt(paper.fillInBlankCount, 10) || details.length) : details.length;
-        totalQuestions += fillBlankCount;
-        for (let index = 0; index < fillBlankCount; index++) {
-          const value = details[index];
-          const maxScore = paper
-            ? (Array.isArray(paper.fbPointsArray) ? (parseFloat(paper.fbPointsArray[index]) || 0) : (parseFloat(paper.fillInBlankPoints) || 0))
-            : 0;
-          const isCorrect = typeof value === 'boolean'
-            ? value
-            : (maxScore > 0 && parseFloat(value) >= maxScore);
-          if (isCorrect) correctQuestions++;
-        }
+        details.forEach((score, index) => {
+          const maxScore = visiblePaper.fbPointsArray ? (parseFloat(visiblePaper.fbPointsArray[index]) || 0) : (parseFloat(visiblePaper.fillInBlankPoints) || 0);
+          const isWrong = typeof score === 'boolean' ? !score : (parseFloat(score) || 0) < maxScore * 0.8;
+          if (isWrong) wrongQuestionKeys.add(`${visiblePaper.id}_fb_${index}`);
+        });
       });
 
-      const wrongQuestions = Math.max(0, totalQuestions - correctQuestions);
-      const accuracy = totalQuestions > 0 ? (correctQuestions / totalQuestions) * 100 : 0;
+      const accuracy = totalPoints > 0 ? Math.round(totalScore / totalPoints * 10000) / 100 : 0;
       return {
-        completedTasks: completedPaperIds.size,
+        completedTasks: firstRecords.length,
         totalQuestions,
-        wrongQuestions,
+        wrongQuestions: wrongQuestionKeys.size,
         accuracy
       };
     }
@@ -5855,6 +5885,8 @@ const addStudentBtn = document.getElementById('addStudentBtn'), studentGradeFilt
       const detail = document.getElementById('studentLearningOverviewDetail');
       if (!detail || !student) return;
       const stats = calculateStudentAnswerOverview(student.id);
+      const unfinishedTasks = getUnfinishedStudentTasks(student);
+      const uncorrectedTasks = getUncorrectedStudentTasks(student);
       const accuracyText = stats.totalQuestions > 0 ? `${stats.accuracy.toFixed(1)}%` : '--';
       detail.classList.remove('hidden');
       detail.innerHTML = `
@@ -5870,13 +5902,37 @@ const addStudentBtn = document.getElementById('addStudentBtn'), studentGradeFilt
           </div>
           <button type="button" id="closeStudentLearningOverviewDetail" class="rounded-full p-2 text-gray-400 hover:bg-white hover:text-gray-600" aria-label="关闭学生统计详情"><i class="fa fa-times"></i></button>
         </div>
-        <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div class="rounded-xl bg-blue-50 p-3 text-center"><div class="text-[11px] font-medium text-blue-500">已作任务</div><div class="mt-1 text-xl font-black text-blue-700">${stats.completedTasks}<span class="ml-1 text-[10px] font-medium">个</span></div></div>
+        <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <button type="button" id="overviewCompletedTasks" class="rounded-xl bg-blue-50 p-3 text-center hover:bg-blue-100"><div class="text-[11px] font-medium text-blue-500">已作任务 <i class="fa fa-external-link ml-1"></i></div><div class="mt-1 text-xl font-black text-blue-700">${stats.completedTasks}<span class="ml-1 text-[10px] font-medium">个</span></div></button>
+          <button type="button" id="overviewUnfinishedTasks" class="rounded-xl bg-amber-50 p-3 text-center hover:bg-amber-100" aria-expanded="false"><div class="text-[11px] font-medium text-amber-600">未完成任务 <i class="fa fa-angle-down ml-1"></i></div><div class="mt-1 text-xl font-black text-amber-700">${unfinishedTasks.length}<span class="ml-1 text-[10px] font-medium">个</span></div></button>
+          <button type="button" id="overviewUncorrectedTasks" class="rounded-xl bg-orange-50 p-3 text-center hover:bg-orange-100" aria-expanded="false"><div class="text-[11px] font-medium text-orange-600">未改错套题 <i class="fa fa-angle-down ml-1"></i></div><div class="mt-1 text-xl font-black text-orange-700">${uncorrectedTasks.length}<span class="ml-1 text-[10px] font-medium">套</span></div></button>
           <div class="rounded-xl bg-purple-50 p-3 text-center"><div class="text-[11px] font-medium text-purple-500">做题总数</div><div class="mt-1 text-xl font-black text-purple-700">${stats.totalQuestions}<span class="ml-1 text-[10px] font-medium">题</span></div></div>
-          <div class="rounded-xl bg-rose-50 p-3 text-center"><div class="text-[11px] font-medium text-rose-500">累计错题</div><div class="mt-1 text-xl font-black text-rose-600">${stats.wrongQuestions}<span class="ml-1 text-[10px] font-medium">题</span></div></div>
+          <button type="button" id="overviewWrongQuestions" class="rounded-xl bg-rose-50 p-3 text-center hover:bg-rose-100"><div class="text-[11px] font-medium text-rose-500">累计错题 <i class="fa fa-external-link ml-1"></i></div><div class="mt-1 text-xl font-black text-rose-600">${stats.wrongQuestions}<span class="ml-1 text-[10px] font-medium">题</span></div></button>
           <div class="rounded-xl bg-emerald-50 p-3 text-center"><div class="text-[11px] font-medium text-emerald-500">正确率</div><div class="mt-1 text-xl font-black text-emerald-600">${accuracyText}</div></div>
         </div>
-        <p class="mt-2 text-right text-[10px] text-gray-400">任务按不同套题去重，其余按全部作答累计</p>`;
+        <div id="overviewUnfinishedTaskList" class="mt-3 hidden max-h-56 space-y-2 overflow-y-auto rounded-xl border border-amber-100 bg-amber-50/40 p-3 text-sm">${unfinishedTasks.length ? unfinishedTasks.map(paper => `<div class="rounded-lg bg-white px-3 py-2"><span class="font-medium text-gray-800">${escapeHtmlText(paper.name || '未命名任务')}</span><span class="ml-2 text-xs text-gray-500">${escapeHtmlText(paper.createTime ? String(paper.createTime).split('T')[0] : '')}</span></div>`).join('') : '<p class="text-gray-500">暂无未完成任务</p>'}</div>
+        <div id="overviewUncorrectedTaskList" class="mt-3 hidden max-h-56 space-y-2 overflow-y-auto rounded-xl border border-orange-100 bg-orange-50/40 p-3 text-sm">${uncorrectedTasks.length ? uncorrectedTasks.map(paper => `<div class="rounded-lg bg-white px-3 py-2"><span class="font-medium text-gray-800">${escapeHtmlText(paper.name || '未命名任务')}</span><span class="ml-2 text-xs text-gray-500">${escapeHtmlText(paper.createTime ? String(paper.createTime).split('T')[0] : '')}</span></div>`).join('') : '<p class="text-gray-500">暂无未改错套题</p>'}</div>
+        <p class="mt-2 text-right text-[10px] text-gray-400">已作任务与做题总数按首次提交统计，错题按题目去重</p>`;
+      detail.querySelector('#overviewCompletedTasks').addEventListener('click', () => showStudentHistory(student.id, student.name));
+      detail.querySelector('#overviewWrongQuestions').addEventListener('click', () => window.generateCoordinatePaper(student.id, student.name));
+      const expandableTasks = [
+        ['overviewUnfinishedTasks', 'overviewUnfinishedTaskList'],
+        ['overviewUncorrectedTasks', 'overviewUncorrectedTaskList']
+      ];
+      expandableTasks.forEach(([buttonId, panelId]) => {
+        detail.querySelector(`#${buttonId}`).addEventListener('click', event => {
+          const panel = detail.querySelector(`#${panelId}`);
+          const shouldOpen = panel.classList.contains('hidden');
+          expandableTasks.forEach(([otherButtonId, otherPanelId]) => {
+            detail.querySelector(`#${otherPanelId}`).classList.add('hidden');
+            detail.querySelector(`#${otherButtonId}`).setAttribute('aria-expanded', 'false');
+          });
+          if (shouldOpen) {
+            panel.classList.remove('hidden');
+            event.currentTarget.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
       document.getElementById('closeStudentLearningOverviewDetail')?.addEventListener('click', () => {
         selectedLearningOverviewStudentId = '';
         renderStudentLearningOverview();
@@ -5902,7 +5958,8 @@ const addStudentBtn = document.getElementById('addStudentBtn'), studentGradeFilt
       const list = document.getElementById('studentLearningOverviewList');
       const detail = document.getElementById('studentLearningOverviewDetail');
       if (!list) return;
-      const students = Object.values(g_map).sort((a, b) => {
+      const grade = document.getElementById('studentLearningOverviewGrade')?.value || 'all';
+      const students = Object.values(g_map).filter(student => !student.isArchived && (grade === 'all' || student.grade === grade)).sort((a, b) => {
         const powerDifference = (Number(b.learningPower) || 0) - (Number(a.learningPower) || 0);
         if (powerDifference !== 0) return powerDifference;
         return String(a.name || a.id || '').localeCompare(String(b.name || b.id || ''), 'zh-CN');
@@ -6084,6 +6141,7 @@ const addStudentBtn = document.getElementById('addStudentBtn'), studentGradeFilt
 
     function initStudentManagement() {
        initPredictionRangeSection();
+       document.getElementById('studentLearningOverviewGrade')?.addEventListener('change', renderStudentLearningOverview);
        loadStudentPointsList();
         exportStudentsBtn.addEventListener('click', exportStudentData); 
         addStudentBtn.addEventListener('click', openAddStudentModal); 

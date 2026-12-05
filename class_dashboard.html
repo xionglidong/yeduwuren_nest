@@ -9,6 +9,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="./js/localforage.min.js"></script>
   <script>window.localforage || document.write('<script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"><\/script>')</script>
 
@@ -32,6 +33,17 @@
     .report-number { font-family: Georgia, 'Noto Serif SC', serif; }
     .progress-track { height: 11px; border-radius: 999px; background: #e7eee9; overflow: hidden; }
     .progress-fill { height: 100%; border-radius: inherit; background: #0f766e; }
+    #progressRanking { border: 1px solid #e3ebe8; border-radius: 16px; background: #fafcfa; overflow: hidden; }
+    .progress-row { padding: 14px 16px; }
+    .progress-row + .progress-row { border-top: 1px solid #e3ebe8; }
+    .progress-summary { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+    .progress-percent { line-height: 1; }
+    .progress-students { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .progress-student { border: 1px solid #d5e5df; border-radius: 999px; background: white; padding: 3px 10px; color: #26443f; font-size: 12px; font-weight: 700; line-height: 1.25rem; }
+    @media (max-width: 640px) {
+      .progress-summary { grid-template-columns: 1fr auto; gap: 8px 12px; }
+      .progress-track { grid-column: 1 / -1; grid-row: 2; }
+    }
     @media print {
       @page { size: A4; margin: 12mm; }
       body { background: white; padding: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -210,7 +222,7 @@
                     <div class="border-b border-white/10 px-6 py-5 sm:px-8">
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div><p class="text-xs font-bold tracking-[0.2em] text-[#9DD6CA]">CLASS PROGRESS REPORT</p><h2 class="report-title mt-2 text-2xl font-bold sm:text-3xl">任务完成进度</h2><p id="detailScope" class="mt-2 text-sm text-slate-300"></p></div>
-                            <button type="button" onclick="window.print()" class="no-print rounded-lg border border-white/20 px-3 py-2 text-xs font-bold text-white hover:bg-white/10"><i class="fa fa-print mr-1"></i>打印 / 保存 PDF</button>
+                            <div class="no-print flex flex-wrap gap-2"><button type="button" onclick="saveDetailAsImages(this)" class="rounded-lg border border-white/20 px-3 py-2 text-xs font-bold text-white hover:bg-white/10"><i class="fa fa-image mr-1"></i>保存为图片</button><button type="button" onclick="window.print()" class="rounded-lg border border-white/20 px-3 py-2 text-xs font-bold text-white hover:bg-white/10"><i class="fa fa-print mr-1"></i>打印 / 保存 PDF</button></div>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 divide-x divide-white/10 sm:grid-cols-4">
@@ -222,11 +234,11 @@
                 </div>
                 <div class="card p-5 sm:p-7">
                     <div class="flex flex-wrap items-end justify-between gap-2 border-b border-gray-100 pb-4"><div><p class="text-[11px] font-bold tracking-[0.16em] text-teal-700">LEARNING PROGRESS</p><h3 class="report-title mt-1 text-xl font-bold text-[#142B3B]">学习任务进度排行</h3></div></div>
-                    <div id="progressRanking" class="mt-5 space-y-4"></div>
+                    <div id="progressRanking" class="mt-4"></div>
                 </div>
-                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div class="card border-l-4 border-l-teal-700 p-5 sm:p-6"><p class="text-xs font-bold tracking-wide text-gray-500">累计完成题目数</p><p id="completedQuestionsStat" class="report-number mt-3 text-4xl font-bold text-[#142B3B]">0</p><p class="mt-2 text-xs text-gray-500">所选任务的已完成试卷题数合计</p></div>
-                    <div class="card border-l-4 border-l-[#C78A2B] p-5 sm:p-6"><p class="text-xs font-bold tracking-wide text-gray-500">累计完成试卷数</p><p id="completedPapersStat" class="report-number mt-3 text-4xl font-bold text-[#142B3B]">0</p><p class="mt-2 text-xs text-gray-500">按学生与试卷去重，重做不重复计数</p></div>
+                <div class="card p-5 sm:p-7">
+                    <div class="border-b border-gray-100 pb-4"><p class="text-[11px] font-bold tracking-[0.16em] text-teal-700">TASK RESULTS</p><h3 class="report-title mt-1 text-xl font-bold text-[#142B3B]">所选任务成绩</h3><p class="mt-1 text-xs text-gray-500">每位学生取该任务最高分，正确率按得分占总分计算</p></div>
+                    <div id="taskResults" class="mt-4 space-y-4"></div>
                 </div>
             </div>
         </div>
@@ -242,6 +254,57 @@
     const selectedTaskIds = new Set();
     let matchedTasks = [];
     const escapeDashboardText = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    async function saveDetailAsImages(button) {
+        const report = document.getElementById('detailView');
+        if (!report || report.classList.contains('hidden')) return;
+        if (typeof html2canvas !== 'function') {
+            alert('图片导出组件未加载，请检查网络后重试。');
+            return;
+        }
+        const originalText = button.innerHTML;
+        button.disabled = true;
+        button.textContent = '正在生成图片…';
+        const exportView = report.cloneNode(true);
+        exportView.id = 'exportDetailView';
+        exportView.classList.remove('hidden');
+        exportView.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;pointer-events:none;width:960px;max-width:none;padding:24px;background:#fff;box-sizing:border-box;display:flex;flex-direction:column;gap:20px;';
+        exportView.querySelectorAll('.no-print').forEach(element => element.remove());
+        document.body.appendChild(exportView);
+        try {
+            await document.fonts.ready;
+            const width = exportView.scrollWidth;
+            const height = exportView.scrollHeight;
+            const chunkHeight = 4000;
+            const parts = Math.ceil(height / chunkHeight);
+            const scope = document.getElementById('detailScope')?.textContent?.split(' · ')[0] || '班级';
+            const filename = `学习任务进度-${scope.replace(/[\\/:*?"<>|]/g, '_')}`;
+            for (let index = 0; index < parts; index++) {
+                const sliceHeight = Math.min(chunkHeight, height - index * chunkHeight);
+                const canvas = await html2canvas(exportView, {
+                    backgroundColor: '#ffffff', scale: 2, useCORS: true, logging: false,
+                    width, height: sliceHeight, x: 0, y: index * chunkHeight,
+                    windowWidth: Math.max(window.innerWidth, width), windowHeight: height
+                });
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                if (!blob) throw new Error('无法生成 PNG 图片');
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${filename}${parts > 1 ? `-${index + 1}` : ''}.png`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
+            }
+        } catch (error) {
+            console.error('保存报告图片失败', error);
+            alert('保存图片失败，请重试或使用保存 PDF。');
+        } finally {
+            exportView.remove();
+            button.disabled = false;
+            button.innerHTML = originalText;
+        }
+    }
     function canStudentViewTask(student, paper) {
         const targetIds = Array.isArray(paper.targetStudentIds) ? paper.targetStudentIds : [];
         if (targetIds.length && !targetIds.some(id => String(id) === String(student.id))) return false;
@@ -634,6 +697,7 @@
         const paperMap = new Map(papers.map(p => [String(p.id), p]));
         const completedByStudent = new Map();
         Object.entries(g_students).forEach(([key, student]) => {
+            if (student.isArchived) return;
             const id = String(student.id ?? key);
             if (studentId !== 'all' && id !== studentId) return;
             if (studentId === 'all' && grade !== 'all' && student.grade !== grade) return;
@@ -662,13 +726,34 @@
         document.getElementById('participatingStudentsStat').textContent = rows.length;
         document.getElementById('completedStudentsStat').textContent = fullyCompleted;
         document.getElementById('averageProgressStat').textContent = `${average}%`;
-        const completedPapers = [...completedByStudent.values()].reduce((sum, completed) => sum + completed.size, 0);
-        const completedQuestions = [...completedByStudent.values()].reduce((sum, completed) => sum + [...completed].reduce((count, id) => {
-            const paper = paperMap.get(id);
-            return count + Math.max(0, Number(paper?.questionCount) || 0) + Math.max(0, Number(paper?.fillInBlankCount) || 0);
-        }, 0), 0);
-        document.getElementById('completedPapersStat').textContent = completedPapers.toLocaleString('zh-CN');
-        document.getElementById('completedQuestionsStat').textContent = completedQuestions.toLocaleString('zh-CN');
+        const scoresByPaper = new Map(papers.map(paper => [String(paper.id), new Map()]));
+        g_allAns.forEach(record => {
+            const id = String(record.studentId ?? '');
+            const paperId = String(record.paperId);
+            if (!completedByStudent.get(id)?.has(paperId) || !scoresByPaper.has(paperId)) return;
+            if (record.status !== undefined && Number(record.status) !== 1) return;
+            const score = Number(record.redoScore ?? record.score);
+            if (!Number.isFinite(score)) return;
+            const best = scoresByPaper.get(paperId);
+            if (!best.has(id) || score > best.get(id)) best.set(id, score);
+        });
+        const formatScore = value => Number.isInteger(value) ? String(value) : value.toFixed(1);
+        document.getElementById('taskResults').innerHTML = papers.map(paper => {
+            const total = Number(paper.totalPoints);
+            const scores = [...scoresByPaper.get(String(paper.id))].map(([id, score]) => ({
+                name: g_students[id]?.name || g_allAns.find(record => String(record.studentId) === id)?.studentName || id,
+                score
+            })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'zh-CN'));
+            const highest = scores.length ? formatScore(scores[0].score) : '—';
+            const lowest = scores.length ? formatScore(scores[scores.length - 1].score) : '—';
+            const average = scores.length ? formatScore(scores.reduce((sum, row) => sum + row.score, 0) / scores.length) : '—';
+            return `<section class="progress-row rounded-xl border border-[#E3EBE8] bg-[#FAFCFA]">
+                <div class="flex flex-wrap items-baseline justify-between gap-2"><h4 class="min-w-0 text-sm font-bold text-[#142B3B]">${escapeDashboardText(paper.name || '未命名任务')}</h4><span class="text-xs text-gray-500">${scores.length} 人 · 总分 ${Number.isFinite(total) ? formatScore(total) : '—'}</span></div>
+                <div class="mt-3 grid grid-cols-3 gap-2 text-center"><div class="rounded-lg bg-white px-2 py-2"><p class="text-xs text-gray-500">最高分</p><p class="mt-1 font-bold text-teal-700">${highest}</p></div><div class="rounded-lg bg-white px-2 py-2"><p class="text-xs text-gray-500">最低分</p><p class="mt-1 font-bold text-[#C96D56]">${lowest}</p></div><div class="rounded-lg bg-white px-2 py-2"><p class="text-xs text-gray-500">平均分</p><p class="mt-1 font-bold text-[#142B3B]">${average}</p></div></div>
+                <p class="mt-3 text-xs font-bold text-gray-500">正确率排行</p>
+                ${scores.length ? `<ol class="mt-2 divide-y divide-[#E3EBE8]">${scores.map((row, index) => `<li class="flex items-center gap-3 py-2 text-sm"><span class="w-5 shrink-0 text-xs font-bold text-gray-400">${index + 1}</span><span class="min-w-0 flex-1 truncate font-medium text-[#26443F]">${escapeDashboardText(row.name)}</span><span class="text-xs text-gray-500">${formatScore(row.score)} 分</span><span class="w-14 text-right font-bold text-teal-700">${total > 0 ? `${formatScore(row.score / total * 100)}%` : '—'}</span></li>`).join('')}</ol>` : '<p class="mt-2 text-sm text-gray-400">暂无已完成的成绩</p>'}
+            </section>`;
+        }).join('');
 
         const ranking = document.getElementById('progressRanking');
         const levels = [...new Set(rows.map(row => row.completed))].sort((a, b) => b - a);
@@ -676,10 +761,9 @@
             const students = rows.filter(row => row.completed === completed);
             const percent = Math.round(completed / papers.length * 100);
             const color = percent === 100 ? '#0F766E' : percent === 0 ? '#6B7280' : percent >= 50 ? '#C78A2B' : '#C96D56';
-            return `<div class="progress-row rounded-xl border border-[#E3EBE8] bg-[#FAFCFA] p-4 sm:p-5">
-                <div class="flex flex-wrap items-baseline justify-between gap-2"><div><span class="report-number text-2xl font-bold" style="color:${color}">${percent}%</span><span class="ml-2 text-xs font-medium text-gray-500">完成 ${completed}/${papers.length} 项</span></div><span class="text-xs font-bold text-gray-500">${students.length} 人</span></div>
-                <div class="progress-track mt-3" role="progressbar" aria-label="完成 ${completed} 项任务的进度" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width:${percent}%; background:${color}"></div></div>
-                <div class="mt-3 flex flex-wrap gap-2">${students.map(row => `<span class="rounded-full border border-[#D5E5DF] bg-white px-3 py-1 text-xs font-bold text-[#26443F]">${escapeDashboardText(row.name)}</span>`).join('')}</div>
+            return `<div class="progress-row">
+                <div class="progress-summary"><div class="flex items-baseline gap-2"><span class="progress-percent report-number text-2xl font-bold" style="color:${color}">${percent}%</span><span class="text-xs font-medium text-gray-500">完成 ${completed}/${papers.length} 项</span></div><div class="progress-track" role="progressbar" aria-label="完成 ${completed} 项任务的进度" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width:${percent}%; background:${color}"></div></div><span class="text-xs font-bold text-gray-500">${students.length} 人</span></div>
+                <div class="progress-students">${students.map(row => `<span class="progress-student">${escapeDashboardText(row.name)}</span>`).join('')}</div>
             </div>`;
         }).join('') : '<p class="rounded-xl bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">所选范围内没有可查看这些任务的学生</p>';
     }
