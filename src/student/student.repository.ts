@@ -62,7 +62,7 @@ export class StudentRepository {
         data: {
           name: dto.name ?? existing.name,
           grade: dto.grade ?? existing.grade,
-          points: dto.points !== undefined ? dto.points : existing.points,
+          points: dto.points,
           learningPower: dto.learningPower !== undefined ? dto.learningPower : existing.learningPower,
           cohort: dto.cohort !== undefined ? dto.cohort : existing.cohort,
           isArchived: dto.isArchived !== undefined ? dto.isArchived : existing.isArchived,
@@ -91,6 +91,16 @@ export class StudentRepository {
     await this.prisma.student.update({
       where: { id },
       data: { learningPower },
+    });
+  }
+
+  async awardPaperPoints(id: string, name: string | undefined, pointsGain: number): Promise<void> {
+    const points = Math.trunc(pointsGain);
+    const lastUpdate = new Date().toLocaleString();
+    await this.prisma.student.upsert({
+      where: { id },
+      update: { name, points: { increment: points }, lastUpdate },
+      create: { id, name: name || `Student_${id}`, grade: '未设置', points, lastUpdate },
     });
   }
 

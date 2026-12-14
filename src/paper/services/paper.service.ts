@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { PaperRepository } from '../repositories/paper.repository';
-import { StudentService } from '../../student/student.service';
+import { StudentRepository } from '../../student/student.repository';
 import { Paper, StudentAnswer } from '@prisma/client';
 import { SubmitPaperDto } from '../dto/submit-paper.dto';
 import { EditPaperDto } from '../dto/edit-paper.dto';
@@ -28,7 +28,7 @@ export class PaperService {
 
   constructor(
     private readonly paperRepository: PaperRepository,
-    private readonly studentService: StudentService,
+    private readonly studentRepository: StudentRepository,
   ) {}
 
   // ─── Papers ──────────────────────────────────────────────────────────────
@@ -222,14 +222,7 @@ export class PaperService {
 
     if (pointsGain > 0 && dto.studentId) {
       try {
-        const student = await this.studentService.getStudentById(dto.studentId).catch(() => null);
-        const currentPoints = student ? student.points : 0;
-        await this.studentService.upsertStudentPoint({
-          id: dto.studentId,
-          name: dto.studentName,
-          points: currentPoints + pointsGain,
-          lastUpdate: new Date().toLocaleString(),
-        });
+        await this.studentRepository.awardPaperPoints(dto.studentId, dto.studentName, pointsGain);
       } catch (e) {
         this.logger.warn(`Could not update student points on submitPaper: ${e}`);
       }

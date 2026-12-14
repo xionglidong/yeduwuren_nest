@@ -25,8 +25,25 @@ model Student {
   exchangeRecords ExchangeRecord[]
   forumPosts      ForumPost[]
   teachingLogs    TeachingLog[]
+  schoolCorrections SchoolCorrection[]
 
   @@map("students")
+}
+
+model SchoolCorrection {
+  id           String   @id
+  studentId    String
+  student      Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  startDate    String
+  endDate      String
+  details      String
+  images       String
+  points       Int
+  createdAt    DateTime @default(now())
+
+  @@index([studentId, createdAt])
+  @@index([createdAt])
+  @@map("school_corrections")
 }
 
 model PaperCategory {
