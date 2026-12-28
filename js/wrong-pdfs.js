@@ -97,18 +97,20 @@
     const field = 'block w-full p-2 border border-gray-300 rounded-lg mt-2 text-sm bg-white';
     form.innerHTML = `
       <fieldset disabled class="space-y-4">
-        <label class="block text-sm font-medium">已有 PDF
-          <select class="${field}" name="source" required><option value="">请选择资源库中的 PDF</option></select>
-        </label>
+        <div>
+          <label class="text-sm font-medium" for="wrongSource">已有 PDF</label>
+          <input class="${field}" type="search" name="pdfSearch" placeholder="输入部分文件名筛选 PDF" aria-label="筛选 PDF 文件名" autocomplete="off">
+          <select id="wrongSource" class="${field}" name="source" required></select>
+        </div>
         <a hidden data-preview target="_blank" rel="noopener" class="text-sm text-indigo-600 break-all"></a>
         ${filenameField()}
         <label class="block text-sm font-medium">题号
           <input name="questions" required class="${field}" maxlength="2000" placeholder="例如 1, 3">
-          <span class="block text-xs text-gray-500 mt-1">用中英文逗号或空格分隔，连续题号可用 - 或 ~ 连接</span>
+          <span class="block text-xs text-gray-500 mt-1">用中英文逗号或空格分隔</span>
         </label>
         <div>
           <label class="text-sm font-medium" for="wrongStudent">对应学生</label>
-          <input class="${field}" type="search" placeholder="按姓名或学号筛选" aria-label="筛选学生" autocomplete="off">
+          <input class="${field}" type="search" name="studentSearch" placeholder="按姓名或学号筛选" aria-label="筛选学生" autocomplete="off">
           <select id="wrongStudent" required name="studentId" class="${field}"></select>
         </div>
         <button class="${primary}" type="submit">生成错题 PDF</button>
@@ -117,9 +119,8 @@
     open('新增错题 PDF', form);
     const status = form.querySelector('[role=status]');
     const fieldset = form.querySelector('fieldset');
-    const { source, studentId, questions, filename } = form.elements;
+    const { source, studentId, questions, filename, pdfSearch, studentSearch } = form.elements;
     const preview = form.querySelector('[data-preview]');
-    const filter = form.querySelector('input[type=search]');
     const fetchOptions = async url => {
       const res = await fetch(url);
       if (!res.ok) throw new Error('无法获取资源或学生信息，请重新打开新增窗口。');
@@ -129,9 +130,7 @@
       const [files, students] = await Promise.all([
         fetchOptions('/api/v1/upload/pdfs'), fetchOptions('/api/v1/students/map')
       ]);
-      for (const { name } of files) {
-        if (/\.pdf$/i.test(name)) source.add(new Option(name, name));
-      }
+      const pdfNames = files.map(file => file.name).filter(name => /\.pdf$/i.test(name));
       source.onchange = () => {
         if (!filename.value.trim() || filename.value === filename.defaultValue) filename.value = source.value;
         filename.defaultValue = source.value;
@@ -139,10 +138,23 @@
         preview.href = '/pdf/' + encodeURIComponent(source.value);
         preview.textContent = '查看原卷 · ' + source.value;
       };
+      pdfSearch.oninput = () => {
+        const query = pdfSearch.value.trim().toLowerCase();
+        const selected = source.value;
+        const matches = pdfNames.filter(name => name.toLowerCase().includes(query));
+        const options = matches.map(name => new Option(name, name));
+        source.replaceChildren(new Option(matches.length ? '请选择资源库中的 PDF（' + matches.length + ' 份）' : '没有匹配的 PDF', ''), ...options);
+        if (selected && matches.includes(selected)) source.value = selected;
+        else if (selected) source.onchange();
+      };
+      pdfSearch.onkeydown = event => {
+        if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
+      };
+      pdfSearch.oninput();
       const entries = Object.entries(students).sort(([a,x],[b,y]) =>
         Number(!!x.isArchived) - Number(!!y.isArchived) || a.localeCompare(b, 'zh-CN', { numeric:true }));
-      filter.oninput = () => {
-        const query = filter.value.trim().toLowerCase();
+      studentSearch.oninput = () => {
+        const query = studentSearch.value.trim().toLowerCase();
         studentId.replaceChildren(new Option('请选择学生', ''));
         for (const [id, student] of entries) {
           const text = [student.name, id, student.grade, student.isArchived ? '已归档' : ''].filter(Boolean).join(' · ');
@@ -150,7 +162,7 @@
         }
         if (studentId.length === 1) studentId.options[0].text = '没有匹配的学生';
       };
-      filter.oninput();
+      studentSearch.oninput();
       if (source.length === 1) throw new Error('资源库暂无 PDF，请先在 PDF 资源库上传。');
       if (!entries.length) throw new Error('暂无学生可选。');
       fieldset.disabled = false;
