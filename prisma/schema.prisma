@@ -224,3 +224,24 @@ model MetaConfig {
 
   @@map("_meta")
 }
+
+model WrongPdf {
+  id          String   @id @default(cuid())
+  paperId     String
+  studentId   String
+  studentName String
+  source      String
+  folder      String
+  filename    String
+  questions   String
+  submittedAt DateTime
+  answeredAt  DateTime?
+  hidden      Boolean  @default(false)
+  images      String   @default("[]")
+  revision    Int      @default(1)
+  edited      Boolean  @default(false)
+
+  @@unique([studentId, paperId])
+  @@index([submittedAt])
+  @@map("wrong_pdfs")
+}

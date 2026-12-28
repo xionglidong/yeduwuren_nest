@@ -11,6 +11,7 @@
   <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="./js/localforage.min.js"></script>
+  <script src="./js/student-fill-blank.js"></script>
   <script>
     tailwind.config = { theme: { extend: { colors: { primary: '#4F46E5', secondary: '#10B981', accent: '#F59E0B', dark: '#1F2937', sky: { 50: '#F0F9FF', 100: '#E0F2FE' } } } } }
   </script>
@@ -103,29 +104,137 @@
       .pred-draw, .pred-fade { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; }
     }
 
-    @font-face {
-        font-family: "iconfont"; /* Project id 5190730 */
-        src: url('//at.alicdn.com/t/c/font_5190730_8nw1dzwgwx4.woff2?t=1780584853957') format('woff2'),
-            url('//at.alicdn.com/t/c/font_5190730_8nw1dzwgwx4.woff?t=1780584853957') format('woff'),
-            url('//at.alicdn.com/t/c/font_5190730_8nw1dzwgwx4.ttf?t=1780584853957') format('truetype');
-      }
-
-      .iconfont {
-        font-family: "iconfont" !important;
-        font-size: 16px;
-        font-style: normal;
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-      }
-
-      .icon-shu:before {
-        content: "\e809";
-      }
-
-      @font-face {font-family: "iconfont"; /* 项目ID 5190730 */src: url('//at.alicdn.com/t/c/font_5190730_8nw1dzwgwx4.woff2?t=1780584853957') format('woff2'),url('//at.alicdn.com/t/c/font_5190730_8nw1dzwgwx4.woff?t=1780584853957') format('woff'),url('//at.alicdn.com/t/c/font_5190730_8nw1dzwgwx4.ttf?t=1780584853957') format('truetype');}.iconfont {font-family: "iconfont" !important;font-size: 16px;font-style: normal;-webkit-font-smoothing: antialiased;-moz-osx-font-smoothing: grayscale;}.icon-shu:before {content: "\e809";}
-
-
-
+    /* 按类别练习 */
+    #student-category-section {
+      background: linear-gradient(125deg, #f8f9ff, #eef1ff 65%, #f6f5ff);
+      border: 1px solid white;
+      box-shadow: 0 8px 24px #5159ac12;
+    }
+    #studentCategoriesContainer {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 218px), 1fr));
+      gap: 16px;
+    }
+    .practice-card {
+      --icon-start: #c293ff;
+      --icon-end: #9368f5;
+      --tint: 143 109 250;
+      --ink: #4931cc;
+      position: relative;
+      isolation: isolate;
+      container-type: inline-size;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 16px clamp(12px, 50% - 104px, 16px) 22px;
+      overflow: hidden;
+      text-align: left;
+      border: 4px solid #ffffffdf;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #f5f6ff, #fbfbff 55%, rgb(var(--tint) / 5%));
+      box-shadow: 0 7px 18px #6465c42b, 0 2px 5px #6c72c50e, inset 0 1px 6px #7f82cc18;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .student-category-card:nth-child(4n + 2) {
+      --icon-start: #ffc62b;
+      --icon-end: #ff6a12;
+      --tint: 255 144 44;
+      --ink: #d84f00;
+    }
+    .student-category-card:nth-child(4n) {
+      --icon-start: #6bc5ff;
+      --icon-end: #517fff;
+      --tint: 79 151 255;
+      --ink: #3044b8;
+    }
+    .student-category-card::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      width: 72%;
+      height: 38%;
+      right: -22%;
+      bottom: -18%;
+      transform: rotate(-21deg);
+      border-radius: 50%;
+      background: linear-gradient(115deg, rgb(var(--tint) / 4%), rgb(var(--tint) / 11%));
+    }
+    .practice-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .practice-icon {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      color: white;
+      background: linear-gradient(145deg, var(--icon-start), var(--icon-end));
+      box-shadow: 0 4px 8px rgb(var(--tint) / 26%), inset 0 1px 2px #ffffff35;
+    }
+    .practice-count {
+      padding: 3px 11px;
+      border: 1px solid rgb(var(--tint) / 18%);
+      border-radius: 99px;
+      background: linear-gradient(145deg, #fff, rgb(var(--tint) / 10%));
+      box-shadow: 0 2px 4px #5050ad0d, inset 0 -1px 3px rgb(var(--tint) / 8%);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 750;
+      line-height: 18px;
+    }
+    .practice-title {
+      margin-top: 12px;
+      color: #151f41;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
+    .practice-description {
+      margin-top: 8px;
+      padding-right: 28px;
+      color: #7481a4;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 18px;
+      text-wrap: balance;
+    }
+    .practice-arrow {
+      position: absolute;
+      right: 9px;
+      bottom: 10px;
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: var(--ink);
+      background: linear-gradient(#fff, #ffffff90);
+      box-shadow: 0 2px 6px #5357b125;
+      transition: transform .2s ease;
+    }
+    .practice-wrong {
+      --icon-start: #7568f5;
+      --icon-end: #503ee7;
+      --tint: 80 63 232;
+      --ink: #523ded;
+      border-color: transparent;
+      background: linear-gradient(170deg, #9990f9 5%, #b6b3ff 47%, #e2e2ff) padding-box,
+                  linear-gradient(65deg, #fff, #bbb9ff) border-box;
+    }
+    .practice-wrong-art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; filter: blur(.6px); }
+    .practice-wrong .practice-title { font-size: 19px; }
+    .practice-wrong .practice-description { color: #4633d3; }
+    .practice-wrong .practice-arrow { bottom: 16px; }
+    .practice-card:focus-visible { outline: 3px solid #5743dc; outline-offset: 3px; }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .practice-card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px #6366c93d; }
+      .practice-card:hover .practice-arrow { transform: translateX(2px); }
+    }
+    @container (max-width: 198px) {
+      .practice-title { font-size: 15px; }
+      .practice-description { padding-right: 26px; font-size: 11.5px; letter-spacing: -.2px; }
+    }
   </style>
 </head>
 
@@ -229,18 +338,18 @@
     <div id="stats-dashboard" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8 hidden fade-in"><div id="statPapersCard" class="bg-white rounded-xl shadow-md p-4 flex items-center justify-between transition-transform hover:scale-105 hover:shadow-lg duration-200 cursor-pointer border border-blue-200 hover:border-blue-400 relative group"><div class="absolute -top-2 -right-2 bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm"><i class="fa fa-hand-pointer-o mr-1"></i>点击查看</div><div><p class="text-sm text-gray-500 font-medium flex items-center">已做任务<i class="fa fa-angle-right ml-1 text-blue-500"></i></p><p class="text-3xl font-bold text-gray-800 mt-1" id="stat-papers">0</p></div><div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-500 text-xl shadow-sm group-hover:bg-blue-200 transition-colors"><i class="fa fa-book"></i></div></div><div class="bg-white rounded-xl shadow-md p-4 flex items-center justify-between transition-transform hover:scale-105 duration-200"><div><p class="text-sm text-gray-500 font-medium">做题总数</p><p class="text-3xl font-bold text-indigo-600 mt-1" id="stat-total-questions">0</p><p class="text-xs text-indigo-500 mt-1 font-medium" id="stat-total-questions-rank">排名：暂无</p></div><div class="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-500 text-xl shadow-sm"><i class="fa fa-pencil"></i></div></div><div id="statWrongQuestionsCard" class="bg-white rounded-xl shadow-md p-4 flex items-center justify-between transition-transform hover:scale-105 hover:shadow-lg duration-200 cursor-pointer border border-red-200 hover:border-red-400 relative group"><div class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm"><i class="fa fa-hand-pointer-o mr-1"></i>点击查看</div><div><p class="text-sm text-gray-500 font-medium flex items-center">累计错题<i class="fa fa-angle-right ml-1 text-red-500"></i></p><p class="text-3xl font-bold text-red-500 mt-1" id="stat-wrong-questions">0</p></div><div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center text-red-500 text-xl shadow-sm group-hover:bg-red-200 transition-colors"><i class="fa fa-times-circle"></i></div></div><div class="bg-white rounded-xl shadow-md p-4 flex items-center justify-between transition-transform hover:scale-105 duration-200"><div><p class="text-sm text-gray-500 font-medium">正确率</p><p class="text-3xl font-bold text-green-600 mt-1" id="stat-accuracy">0%</p><p class="text-xs text-green-600 mt-1 font-medium" id="stat-accuracy-rank">排名：暂无</p></div><div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-500 text-xl shadow-sm"><i class="fa fa-pie-chart"></i></div></div><div class="bg-white rounded-xl shadow-md p-4 flex items-center justify-between transition-transform hover:scale-105 duration-200"><div><p class="text-sm text-gray-500 font-medium">学习时长</p><p class="text-2xl font-bold text-violet-600 mt-1" id="stat-learning-time">0分钟</p><p class="text-xs text-violet-500 mt-1 font-medium" id="stat-learning-time-rank">排名：暂无</p></div><div class="w-12 h-12 bg-violet-100 rounded-full flex items-center justify-center text-violet-500 text-xl shadow-sm"><i class="fa fa-clock-o"></i></div></div></div>
     
     <!-- Category Practice Section on Student End -->
-    <div id="student-category-section" class="bg-white rounded-2xl shadow-lg p-6 mb-8 border border-gray-150 hidden fade-in">
-      <div class="flex items-center justify-between mb-6 pb-4 border-b border-gray-100">
-        <h3 class="text-xl font-bold flex items-center text-gray-800">
-          <i class="fa fa-folder-open text-indigo-500 mr-2"></i> 按类别练习
+    <div id="student-category-section" class="rounded-2xl p-4 sm:p-6 mb-8 hidden fade-in">
+      <div class="flex flex-wrap gap-1 items-center justify-between mb-5">
+        <h3 class="text-xl font-bold flex items-center text-slate-800">
+          <svg aria-hidden="true" class="text-indigo-500 mr-2" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M2 7V5a2 2 0 0 1 2-2h5l2 2h8a2 2 0 0 1 2 2v1H5a3 3 0 0 0-3 2.5Z"/>
+            <path d="M4 10h17.5a1.5 1.5 0 0 1 1.45 1.9l-2 7A1.5 1.5 0 0 1 19.5 20H3a1.5 1.5 0 0 1-1.48-1.8l1-7A1.5 1.5 0 0 1 4 10Z"/>
+          </svg>
+          按类别练习
         </h3>
-        <span class="text-xs text-gray-400">选择分类，点击卡片展示对应套题列表</span>
+        <span class="text-xs text-slate-500">选择分类，点击卡片展示对应套题列表</span>
       </div>
-      
-      <!-- Category Accordion List Container -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="studentCategoriesContainer">
-        <!-- Rendered dynamically -->
-      </div>
+      <div id="studentCategoriesContainer"></div>
     </div>
 
    <!-- <div class="bg-white rounded-xl shadow-md p-4 mb-8 flex justify-center space-x-2 md:space-x-4 hidden fade-in" id="module-tabs">
@@ -746,8 +855,8 @@
     let currentForumModule = 'discussion';
     let currentPaper = null, currentQuestionIndex = 0, studentAnswers = [], studentInfo = {}, studentPointsData = {}, exchangeRecords = [], prizes = [], timerInterval = null, secondsElapsed = 0;
     let interimEvents = []
-    let uploadedFbImages = [], fbSelfScore = 0, fbIsConfirmed = false, allAnswerRecords = [], fbJudgments = null, fbAnswered = null, currentSubmittingScore = 0, currentSubmittingTimeElapsed = 0;
-    let currentPartialRecord = null, lockedAnswerIndexes = new Set(), lockedFillBlankIndexes = new Set();
+    let uploadedFbImages = [], confirmedFbImages = [], fbSelfScore = 0, fbIsConfirmed = false, allAnswerRecords = [], fbJudgments = null, fbAnswered = null, currentSubmittingScore = 0, currentSubmittingTimeElapsed = 0;
+    let currentPartialRecord = null, lockedAnswerIndexes = new Set();
     let statsListModalState = { type: '', page: 1, items: [], keyword: '' };
     let scoreRankListPage = 1, scoreRankListItems = []; let timeRankListPage = 1, timeRankListItems = []; const TIME_RANK_LIST_PAGE_SIZE = 5;
     let wrongRateLeaderboardPage = 1, wrongRateLeaderboardItems = [];
@@ -3178,8 +3287,42 @@
     function renderStudentCategories() {
       if (!studentCategoriesContainer) return;
       
-      studentCategoriesContainer.innerHTML = '';
-      
+      const arrow = `
+        <span class="practice-arrow" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 10h12m-5-5 5 5-5 5"/>
+          </svg>
+        </span>`;
+      studentCategoriesContainer.innerHTML = `
+        <button type="button" id="openWrongList" class="practice-card practice-wrong">
+          <svg class="practice-wrong-art" aria-hidden="true" viewBox="0 0 244 152" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="practice-paper" x2="0" y2="1">
+                <stop stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/>
+              </linearGradient>
+              <linearGradient id="practice-wave" x2="0" y2="1">
+                <stop stop-color="#9993fc"/><stop offset="1" stop-color="#bdc2ff" stop-opacity=".58"/>
+              </linearGradient>
+            </defs>
+            <path fill="white" opacity=".21" d="M0 52C87 20 151 115 244 62V152H0Z"/>
+            <g transform="translate(151 15) rotate(12)">
+              <rect width="67" height="71" rx="11" fill="url(#practice-paper)"/>
+              <path d="M14 19h36M14 36h36" fill="none" stroke="#988ffa" opacity=".52" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <path fill="url(#practice-wave)" d="M94 152C156 124 181 68 244 74V152Z"/>
+          </svg>
+          <span class="practice-icon" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="white">
+              <rect x="3" y="4" width="26" height="27" rx="3.5" opacity=".96"/>
+              <path d="M9 4h3a4 4 0 0 1 8 0h3v4H9Z" stroke="#6958ef" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="m8 15 2 2 3.5-4m3.5 2h7M8 23l2 2 3.5-4m3.5 2h7" fill="none" stroke="#6553ed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <strong class="practice-title">历史错题</strong>
+          <span class="practice-description">查看错题 PDF，上传改错图片</span>
+          ${arrow}
+        </button>`;
+
       // 1. Filter papers by student grade first
       const gradeFilteredPapers = visiblePapers.filter(p => canViewPaperByGrade(p.grade, studentInfo.grade));
       
@@ -3189,12 +3332,6 @@
       );
       
       if (visibleCategories.length === 0) {
-        studentCategoriesContainer.innerHTML = `
-          <div class="col-span-full text-center py-10 text-gray-500">
-            <i class="fa fa-folder-open-o text-gray-300 text-3xl mb-2"></i>
-            <p class="text-sm">当前暂无可见的练习套题</p>
-          </div>
-        `;
         const controls = document.getElementById(`${studentCategoriesContainer.id}Pagination`);
         if (controls) {
           controls.innerHTML = '';
@@ -3210,53 +3347,25 @@
         controls.classList.add('hidden');
       }
       
-      const getCategoryDesign = (catId, catName) => {
-        const seed = String(catId || catName || '');
-        let hash = 0;
-        for (let i = 0; i < seed.length; i++) {
-          hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-        }
-        
-        const colorThemes = [
-          { bg: 'bg-gradient-to-br from-pink-400 to-rose-500', shadow: 'shadow-rose-100' },
-          { bg: 'bg-gradient-to-br from-amber-400 to-orange-500', shadow: 'shadow-orange-100' },
-          { bg: 'bg-gradient-to-br from-emerald-400 to-teal-500', shadow: 'shadow-emerald-100' },
-          { bg: 'bg-gradient-to-br from-sky-400 to-blue-500', shadow: 'shadow-blue-100' },
-          { bg: 'bg-gradient-to-br from-violet-400 to-purple-650', shadow: 'shadow-purple-100' },
-          { bg: 'bg-gradient-to-br from-fuchsia-400 to-pink-600', shadow: 'shadow-fuchsia-100' },
-          { bg: 'bg-gradient-to-br from-teal-400 to-cyan-500', shadow: 'shadow-teal-100' },
-          { bg: 'bg-gradient-to-br from-indigo-400 to-violet-650', shadow: 'shadow-indigo-100' }
-        ];
-        
-        return {
-          //icon: 'fa-book-open',
-          theme: colorThemes[hash % colorThemes.length]
-        };
-      };
-
-      // Render visibility-checked categories as premium cards grid
       visibleCategories.forEach(cat => {
         const catPapers = gradeFilteredPapers.filter(p => getPaperCategoryIds(p).includes(cat.id));
-        const design = getCategoryDesign(cat.id, cat.name);
-        const cardHtml = `
-          <div class="cursor-pointer bg-gradient-to-br from-indigo-50/50 via-white to-white hover:from-indigo-50/80 hover:to-indigo-50/20 border border-gray-200 hover:border-indigo-300 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 transform hover:-translate-y-1 student-category-card flex flex-col justify-between" data-category-id="${cat.id}">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-12 h-12 rounded-xl ${design.theme.bg} text-white flex items-center justify-center text-xl shadow-md ${design.theme.shadow}">
-                <i style='font-size:34px' class="fa iconfont icon-shu"></i>
-              </div>
-              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
-                ${catPapers.length} 套题
+        const name = escapeHtmlText(cat.name);
+        studentCategoriesContainer.insertAdjacentHTML('beforeend', `
+          <button type="button" class="practice-card student-category-card" data-category-id="${escapeHtmlText(cat.id)}">
+            <span class="practice-card-top">
+              <span class="practice-icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 8H2v18h28V8h-3M5 7q5.5-3.5 11 0 5.5-3.5 11 0v16q-5.5-3.5-11 0-5.5-3.5-11 0Zm11 0v16M5 23h22"/>
+                </svg>
               </span>
-            </div>
-            <div>
-              <h4 class="font-bold text-gray-800 text-base mb-1 truncate" title="${cat.name}">${cat.name}</h4>
-              <p class="text-xs text-gray-400">点击查看此分类的全部练习套题</p>
-            </div>
-          </div>
-        `;
-        studentCategoriesContainer.insertAdjacentHTML('beforeend', cardHtml);
+              <span class="practice-count">${catPapers.length} 套题</span>
+            </span>
+            <strong class="practice-title" title="${name}">${name}</strong>
+            <span class="practice-description">点击查看此分类的全部练习套题</span>
+            ${arrow}
+          </button>`);
       });
-      
+
       // Setup Click listeners on category cards to open modal
       studentCategoriesContainer.querySelectorAll('.student-category-card').forEach(card => {
         card.addEventListener('click', function() {
@@ -3845,7 +3954,6 @@
       
       const draftDataStr = localStorage.getItem('draft_' + paperId);
 	      lockedAnswerIndexes = new Set();
-	      lockedFillBlankIndexes = new Set();
 	      if (currentPartialRecord) {
 	          studentAnswers = new Array(currentPaper.questionCount).fill(null);
 	          (currentPartialRecord.answers || []).forEach((answer, index) => {
@@ -3855,19 +3963,13 @@
 	            }
 	          });
 	          secondsElapsed = currentPartialRecord.timeElapsed || 0;
-	          uploadedFbImages = Array.isArray(currentPartialRecord.fillInBlankStudentImage) ? [...currentPartialRecord.fillInBlankStudentImage] : [];
+	          uploadedFbImages = [].concat(currentPartialRecord.fillInBlankStudentImage || []).filter(Boolean);
 	          uploadedDraftImages = Array.isArray(currentPartialRecord.draftImages) ? [...currentPartialRecord.draftImages] : [];
-	          fbJudgments = Array.isArray(currentPartialRecord.fillInBlankDetails) ? [...currentPartialRecord.fillInBlankDetails] : null;
-	          fbAnswered = Array.isArray(currentPartialRecord.fillInBlankAnswered)
-	            ? [...currentPartialRecord.fillInBlankAnswered]
-	            : (Array.isArray(fbJudgments) ? fbJudgments.map(value => value !== null && value !== undefined && value !== '') : null);
-	          fbSelfScore = Number(currentPartialRecord.fillInBlankScore) || 0;
-	          fbIsConfirmed = currentPartialRecord.fillInBlankConfirmed === true;
 	      } else if (draftDataStr) {
           const draftData = JSON.parse(draftDataStr);
           studentAnswers = draftData.answers;
           secondsElapsed = draftData.time || 0;
-          uploadedFbImages = draftData.fbImages || []; 
+          uploadedFbImages = [].concat(draftData.fbImages || []).filter(Boolean);
           uploadedDraftImages = draftData.draftImages || []; // 🚀 恢复草稿纸
       } else {
           studentAnswers = new Array(currentPaper.questionCount).fill(null);
@@ -3875,12 +3977,6 @@
           uploadedFbImages = [];
           uploadedDraftImages = []; // 🚀 初始化草稿纸
       }
-	      if (!currentPartialRecord) {
-	        fbSelfScore = 0;
-	        fbJudgments = null;
-	        fbAnswered = null;
-	        fbIsConfirmed = false;
-	      }
       currentQuestionIndex = 0;
       document.getElementById('timerOverlayPaperTitle').textContent = currentPaper.name;
 	      interimEvents = currentPartialRecord && Array.isArray(currentPartialRecord.interimEvents) ? [...currentPartialRecord.interimEvents] : [];
@@ -3928,130 +4024,12 @@
           document.getElementById('progressBar').parentElement.classList.remove('hidden'); document.getElementById('progressText').classList.remove('hidden');
           generateQuestionNav(); renderCurrentQuestion(); 
       }
-      updateNavButtons(); submitAllBtn.textContent = '提交所有答案'; answerCardModal.classList.remove('hidden'); setTimeout(() => { modalContent.classList.remove('scale-95', 'opacity-0'); modalContent.classList.add('scale-100', 'opacity-100'); }, 10);
-	      renderFillBlankSection();
+      submitAllBtn.textContent = '提交所有答案'; answerCardModal.classList.remove('hidden'); setTimeout(() => { modalContent.classList.remove('scale-95', 'opacity-0'); modalContent.classList.add('scale-100', 'opacity-100'); }, 10);
+      renderFillBlankSection();
+      updateNavButtons();
       renderDraftSection(); // 🚀 渲染草稿纸上传区
     }
 
-    function renderFillBlankSection() {
-      const fbSection = document.getElementById('fillBlankSection'), count = currentPaper.fillInBlankCount || 0;
-      if (count === 0) {
-        fbSection.classList.add('hidden');
-        uploadedFbImages = [];
-        fbSelfScore = 0;
-        fbJudgments = null;
-        fbAnswered = null;
-        fbIsConfirmed = false;
-        return;
-      }
-	      fbSection.classList.remove('hidden'); const totalFbPoints = currentPaper.fbPointsArray ? currentPaper.fbPointsArray.reduce((a,b)=>a+b,0) : (count * parseInt(currentPaper.fillInBlankPoints || 0));
-      
-      // 🚀 核心升级：开启 multiple 连拍，添加照片瀑布流容器
-      fbSection.innerHTML = `<h4 class="text-lg font-bold mb-4 flex items-center"><i class="fa fa-pencil text-primary mr-2"></i> 填空题部分 <span class="ml-2 text-sm bg-gray-100 px-2 py-1 rounded text-gray-600">共${count}题 · 总分${totalFbPoints}分</span></h4><div id="fbUploadStep" class="text-center p-8 border-2 border-dashed border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"><input type="file" id="fbUploadInput" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden"><div class="cursor-pointer" onclick="document.getElementById('fbUploadInput').click()"><i class="fa fa-cloud-upload text-4xl text-gray-400 mb-3"></i><p class="font-medium text-gray-700">点击上传答题卡照片 (可多选)</p><p class="text-sm text-gray-500 mt-1">支持一次性上传多张照片，上传后需确认</p></div></div><div id="fbGradingStep" class="hidden animate-fadeIn"><div class="grid md:grid-cols-2 gap-4"><div class="border rounded-lg p-2"><h5 class="text-center font-bold mb-2 text-gray-700">你的答卷</h5><div id="fbStudentImagesContainer" class="max-h-[400px] overflow-y-auto space-y-2 border border-gray-100 p-1"></div><div id="fbActionButtons" class="mt-3 flex justify-center space-x-3"><button id="fbAppendImageBtn" onclick="appendUploadImage()" class="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100 text-sm font-medium"><i class="fa fa-camera mr-1"></i> 继续添加</button><button id="fbReuploadBtn" onclick="reuploadImage()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 text-sm font-medium"><i class="fa fa-refresh mr-1"></i> 重新上传全部</button><button id="fbConfirmBtn" onclick="confirmUpload()" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 text-sm font-medium"><i class="fa fa-check mr-1"></i> 确认提交</button></div><div id="fbConfirmedBadge" class="hidden mt-2 text-center"><span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold"><i class="fa fa-lock mr-1"></i> 已确认</span></div></div><div id="fbReferenceArea" class="hidden border rounded-lg p-2 bg-green-50"><h5 class="text-center font-bold mb-2 text-green-700">参考答案</h5>${Array.isArray(currentPaper.fillInBlankAnswerImage) ? `<div class="flex flex-wrap gap-2">` + currentPaper.fillInBlankAnswerImage.map(url => `<img src="${url}" class="h-32 w-auto rounded object-contain cursor-pointer hover:opacity-90 border shadow-sm" onclick="showImagePreview(this.src)" />`).join('') + `</div>` : `<img src="${currentPaper.fillInBlankAnswerImage || ''}" class="w-full h-auto rounded object-contain max-h-[300px] cursor-pointer hover:opacity-90" onclick="showImagePreview(this.src)" />`}</div></div><div id="fbScoreArea" class="hidden mt-6 bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden"><div class="bg-gray-50 px-4 py-3 border-b flex justify-between items-center"><h5 class="font-bold text-gray-800">自评打分</h5><span id="fbCurrentScoreDisplay" class="text-primary font-bold text-lg">当前得分: 0 / ${totalFbPoints}</span></div><div class="p-4"><p class="text-sm text-gray-500 mb-4 bg-blue-50 text-blue-700 p-2 rounded"><i class="fa fa-info-circle mr-1"></i> 请勾选已作答的填空题并输入自评分数；未勾选题可在提交后继续作答。</p><div id="fbQuestionJudgments" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div></div></div></div>`;
-      
-      const uploadInput = document.getElementById('fbUploadInput');
-      if (uploadInput) {
-        uploadInput.addEventListener('change', async function (e) {
-          if (this.files && this.files.length > 0) {
-            try {
-              // UI 提示正在上传多图
-              const icon = document.querySelector('#fbUploadStep i');
-              const text = document.querySelector('#fbUploadStep p.font-medium');
-              icon.className = 'fa fa-spinner fa-spin text-4xl text-primary mb-3'; 
-              text.textContent = `正在排队秒传 ${this.files.length} 张照片...`;
-              
-              // 🚀 核心升级：遍历多图并用多线程上传
-              for(let i=0; i<this.files.length; i++) {
-                  const base64 = await getBase64(this.files[i]);
-                  const res = await fetchJson('/api/v1/upload/image', { image: base64 },'POST');
-                  uploadedFbImages.push(res.url); // 压入数组
-              }
-              fbIsConfirmed = false;
-              
-              document.getElementById('fbUploadStep').classList.add('hidden');
-              document.getElementById('fbGradingStep').classList.remove('hidden');
-              
-              // 渲染图片瀑布流
-              const container = document.getElementById('fbStudentImagesContainer');
-              container.innerHTML = uploadedFbImages.map(url => `<img src="${url}" class="w-full h-auto rounded object-contain mb-2 border border-gray-200 shadow-sm cursor-pointer hover:opacity-90" onclick="showImagePreview(this.src)" />`).join('');
-              
-              document.getElementById('fbActionButtons').classList.remove('hidden');
-	          if (lockedFillBlankIndexes.size > 0) document.getElementById('fbReuploadBtn').classList.add('hidden');
-	          document.getElementById('fbConfirmBtn').classList.remove('hidden');
-              document.getElementById('fbConfirmedBadge').classList.add('hidden');
-              document.getElementById('fbReferenceArea').classList.add('hidden');
-              document.getElementById('fbScoreArea').classList.add('hidden');
-              updateNavButtons();
-            } catch (err) { alert('图片上传失败，请检查网络'); console.error(err); }
-            this.value = ''; // 允许连续拍照/重复选择同一张
-          }
-        });
-      }
-      
-      // 如果草稿箱有图片记录，恢复状态
-      if(uploadedFbImages && uploadedFbImages.length > 0) {
-          document.getElementById('fbUploadStep').classList.add('hidden');
-          document.getElementById('fbGradingStep').classList.remove('hidden');
-          const container = document.getElementById('fbStudentImagesContainer');
-          container.innerHTML = uploadedFbImages.map(url => `<img src="${url}" class="w-full h-auto rounded object-contain mb-2 border border-gray-200 shadow-sm cursor-pointer hover:opacity-90" onclick="showImagePreview(this.src)" />`).join('');
-	          if (fbIsConfirmed) {
-	            const hasUnansweredFillBlank = currentPartialRecord && Array.from({ length: count }, (_, index) => fbAnswered && fbAnswered[index]).some(value => value !== true);
-	            document.getElementById('fbActionButtons').classList.toggle('hidden', !hasUnansweredFillBlank);
-	            if (hasUnansweredFillBlank) {
-	              document.getElementById('fbReuploadBtn').classList.add('hidden');
-	              document.getElementById('fbConfirmBtn').classList.add('hidden');
-	            }
-	            document.getElementById('fbConfirmedBadge').classList.remove('hidden');
-	            document.getElementById('fbReferenceArea').classList.remove('hidden');
-	            document.getElementById('fbScoreArea').classList.remove('hidden');
-	          }
-      }
-      
-      const judgmentsContainer = document.getElementById('fbQuestionJudgments');
-	      const restoredJudgments = Array.isArray(fbJudgments) ? [...fbJudgments] : [];
-	      const restoredAnswered = Array.isArray(fbAnswered) ? [...fbAnswered] : null;
-	      fbJudgments = new Array(count).fill(null);
-	      fbAnswered = new Array(count).fill(true);
-      const offset = parseInt(currentPaper.questionCount) || 0;
-      for (let i = 0; i < count; i++) {
-        const pointsPerQuestion = currentPaper.fbPointsArray ? currentPaper.fbPointsArray[i] : parseInt(currentPaper.fillInBlankPoints || 0);
-	        const wasPreviouslyAnswered = restoredAnswered ? restoredAnswered[i] === true : (currentPartialRecord ? restoredJudgments[i] !== null && restoredJudgments[i] !== undefined && restoredJudgments[i] !== '' : false);
-	        const isAnswered = currentPartialRecord ? true : (restoredAnswered ? restoredAnswered[i] === true : true);
-	        const isLocked = !!(currentPartialRecord && wasPreviouslyAnswered);
-	        if (isLocked) lockedFillBlankIndexes.add(i);
-	        const restoredScore = isAnswered && restoredJudgments[i] !== null && restoredJudgments[i] !== undefined ? restoredJudgments[i] : 0;
-        const item = document.createElement('div'); item.className = 'border rounded p-3 bg-gray-50';
-	        item.innerHTML = `<div class="flex justify-between items-center mb-2"><span class="font-medium text-gray-700">第 ${offset + i + 1} 题 (满分${pointsPerQuestion}分)</span></div><div class="flex items-center justify-between gap-3 flex-col-reverse	"><label class="inline-flex items-center text-sm font-medium ${isLocked ? 'text-gray-500 cursor-not-allowed' : 'text-gray-700 cursor-pointer'}"><input type="checkbox" class="fb-answered-checkbox mr-2 rounded border-gray-300 text-primary focus:ring-primary" data-index="${i}" ${isAnswered ? 'checked' : ''} ${isLocked ? 'disabled' : ''}>已作答</label><input type="number" class="fb-score-input w-20 px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-primary/50 text-center font-bold ${(!isAnswered || isLocked) ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'text-gray-700'}" min="0" max="${pointsPerQuestion}" step="0.5" value="${restoredScore}" data-index="${i}" ${(!isAnswered || isLocked) ? 'disabled' : ''}></div>`;
-	        judgmentsContainer.appendChild(item);
-	        fbAnswered[i] = isAnswered;
-	        fbJudgments[i] = isAnswered ? (Number(restoredScore) || 0) : null;
-      }
-      judgmentsContainer.addEventListener('input', function (e) {
-        const input = e.target.closest('.fb-score-input'); if (!input) return;
-        const index = parseInt(input.dataset.index); let val = parseFloat(input.value); const max = parseFloat(input.max), min = parseFloat(input.min);
-        if (isNaN(val)) val = 0; if (val > max) { val = max; input.value = max; } if (val < min) { val = min; input.value = min; }
-        fbJudgments[index] = val; calculateFbScore();
-	      });
-	      judgmentsContainer.addEventListener('change', function (e) {
-	        const checkbox = e.target.closest('.fb-answered-checkbox'); if (!checkbox) return;
-	        const index = parseInt(checkbox.dataset.index);
-	        if (lockedFillBlankIndexes.has(index)) return;
-	        const input = judgmentsContainer.querySelector(`.fb-score-input[data-index="${index}"]`);
-	        fbAnswered[index] = checkbox.checked;
-	        input.disabled = !checkbox.checked;
-	        input.classList.toggle('bg-gray-200', !checkbox.checked);
-	        input.classList.toggle('text-gray-500', !checkbox.checked);
-	        input.classList.toggle('cursor-not-allowed', !checkbox.checked);
-	        fbJudgments[index] = checkbox.checked ? (Number(input.value) || 0) : null;
-	        calculateFbScore();
-	      });
-	      calculateFbScore();
-    }
-
-    function calculateFbScore() { if (!fbJudgments) return; let total = 0; fbJudgments.forEach((val, index) => { if (fbAnswered && fbAnswered[index] === true && typeof val === 'number') total += val; }); fbSelfScore = total; const display = document.getElementById('fbCurrentScoreDisplay'), count = currentPaper.fillInBlankCount || 0, maxTotal = currentPaper.fbPointsArray ? currentPaper.fbPointsArray.reduce((a,b)=>a+b,0) : (count * parseInt(currentPaper.fillInBlankPoints || 0)); if (display) display.textContent = `当前得分: ${fbSelfScore} / ${maxTotal}`; }
-    function appendUploadImage() { document.getElementById('fbUploadInput').click(); }
-    function reuploadImage() { uploadedFbImages = []; document.getElementById('fbUploadInput').click(); }
-    function confirmUpload() { if (!uploadedFbImages || uploadedFbImages.length === 0) return; if (!confirm('确认提交这些答题卡吗？确认后将显示参考答案且无法再修改图片。')) return; fbIsConfirmed = true; document.getElementById('fbActionButtons').classList.add('hidden'); document.getElementById('fbConfirmedBadge').classList.remove('hidden'); document.getElementById('fbReferenceArea').classList.remove('hidden'); document.getElementById('fbScoreArea').classList.remove('hidden'); }
     function getBase64(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.readAsDataURL(file); reader.onload = () => resolve(reader.result); reader.onerror = error => reject(error); }); }
     function generateQuestionNav() { questionNav.innerHTML = ''; for (let i = 0; i < currentPaper.questionCount; i++) { const navBtn = document.createElement('button'); navBtn.className = `w-8 h-8 rounded-full flex items-center justify-center text-sm ${i === 0 ? 'bg-primary text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`; navBtn.textContent = i + 1; navBtn.dataset.questionIndex = i; navBtn.addEventListener('click', function () { currentQuestionIndex = parseInt(this.dataset.questionIndex); renderCurrentQuestion(); updateNavButtons(); updateQuestionNavStyle(); }); questionNav.appendChild(navBtn); } }
     function updateQuestionNavStyle() { questionNav.querySelectorAll('button').forEach((btn, index) => { if (index === currentQuestionIndex) btn.className = lockedAnswerIndexes.has(index) ? 'w-8 h-8 rounded-full flex items-center justify-center text-sm bg-gray-500 text-white' : 'w-8 h-8 rounded-full flex items-center justify-center text-sm bg-primary text-white'; else if (lockedAnswerIndexes.has(index)) btn.className = 'w-8 h-8 rounded-full flex items-center justify-center text-sm bg-gray-200 text-gray-500 border border-gray-300'; else if (studentAnswers[index] !== null) btn.className = 'w-8 h-8 rounded-full flex items-center justify-center text-sm bg-green-100 text-green-700'; else btn.className = 'w-8 h-8 rounded-full flex items-center justify-center text-sm bg-gray-200 text-gray-700 hover:bg-gray-300'; }); }
@@ -4133,7 +4111,7 @@
         submitAllBtn.disabled = true;
         submitAllBtn.textContent = '已截止';
       } else {
-	        submitAllBtn.disabled = false;
+        submitAllBtn.disabled = !!document.getElementById('fbUploadInput')?.disabled;
       }
       updateQuestionNavStyle(); 
     }
@@ -4143,7 +4121,7 @@
 	    function isCurrentPaperFullyAnswered() {
 	      const choiceComplete = currentPaper.questionCount === 0 || studentAnswers.every(answer => answer !== null && answer !== undefined && String(answer).trim() !== '');
 	      const fillComplete = !currentPaper.fillInBlankCount || (
-	        uploadedFbImages.length > 0 &&
+	        confirmedFbImages.length > 0 &&
 	        fbIsConfirmed &&
 	        Array.isArray(fbJudgments) &&
 	        fbJudgments.length >= currentPaper.fillInBlankCount &&
@@ -4156,6 +4134,7 @@
 	    }
 
     async function submitAllAnswers() {
+      if (document.getElementById('fbUploadInput')?.disabled) return;
       if (isPaperExpired(currentPaper)) {
         alert(`作答超时：该套题提交已截止 (${currentPaper.deadline ? currentPaper.deadline.replace('T', ' ') : ''})，无法提交答案！`);
         submitAllBtn.disabled = true;
@@ -4164,7 +4143,9 @@
       }
 	      const submissionStatus = isCurrentPaperFullyAnswered() ? 1 : 0;
 	      if (submissionStatus === 0) {
-	        if (!confirm('部分作答套卷会被标记为部分完成，后续可继续作答')) return;
+	        const reminder = uploadedFbImages.length > confirmedFbImages.length
+            ? '新上传的填空题答卷还未确认，本次不会提交这些图片和题号。' : '';
+          if (!confirm(reminder + '本次为部分交卷，后续可继续作答。确定提交吗？')) return;
 	      } else if (!confirm(`确定要提交所有答案吗？提交后将无法修改。`)) return;
 
       submitAllBtn.disabled = true; submitAllBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> 正在极速交卷中...';
@@ -4198,9 +4179,13 @@
       const finalRecommendedMinutes = parseInt(input.value, 10) || 60;
 	      const submittedFbAnswered = fbIsConfirmed && Array.isArray(fbAnswered) ? fbAnswered : new Array(currentPaper.fillInBlankCount || 0).fill(false);
 	      const submittedFbJudgments = fbIsConfirmed && Array.isArray(fbJudgments) ? fbJudgments : new Array(currentPaper.fillInBlankCount || 0).fill(null);
-	      const answerRecord = { paperId: currentPaper.id, studentId: studentInfo.id, studentName: studentInfo.name, answers: studentAnswers, score: score, totalPoints: currentPaper.totalPoints, timeElapsed: secondsElapsed, status: submissionStatus, isFirstSubmission: isFirstSubmission, fillInBlankStudentImage: uploadedFbImages, fillInBlankConfirmed: fbIsConfirmed, fillInBlankScore: fbIsConfirmed ? (fbSelfScore || 0) : 0, fillInBlankDetails: submittedFbJudgments, fillInBlankAnswered: submittedFbAnswered, draftImages: uploadedDraftImages, submitTime: new Date().toLocaleString(), recommendedTime: finalRecommendedMinutes, interimEvents: interimEvents, actualTimeElapsed: secondsElapsed };
+	      const answerRecord = { paperId: currentPaper.id, studentId: studentInfo.id, studentName: studentInfo.name, answers: studentAnswers, score: score, totalPoints: currentPaper.totalPoints, timeElapsed: secondsElapsed, status: submissionStatus, isFirstSubmission: isFirstSubmission, fillInBlankStudentImage: confirmedFbImages, fillInBlankConfirmed: fbIsConfirmed, fillInBlankScore: fbIsConfirmed ? (fbSelfScore || 0) : 0, fillInBlankDetails: submittedFbJudgments, fillInBlankAnswered: submittedFbAnswered, draftImages: uploadedDraftImages, submitTime: new Date().toLocaleString(), recommendedTime: finalRecommendedMinutes, interimEvents: interimEvents, actualTimeElapsed: secondsElapsed };
       try {
-          await fetchJson(`/api/v1/papers/${currentPaper.id}/submissions`, answerRecord,'POST');
+          const saved = await fetchJson(`/api/v1/papers/${currentPaper.id}/submissions`, answerRecord,'POST');
+          if (!saved) {
+            alert('未能确认交卷成功，已保留草稿。请先检查答题记录。');
+            return;
+          }
           localStorage.removeItem('draft_' + currentPaper.id);
           const bestScoreAfterSubmit = Math.max(previousBestScore, score);
           const pointsGain = Math.max(0, bestScoreAfterSubmit - previousBestScore);
@@ -4211,6 +4196,7 @@
           } else {
               message = `本次得分 ${score} 分，未超过历史最高分 ${previousBestScore} 分，积分不变。`;
           }
+          if (saved.wrongPdfFailed) message += ' 答卷已保存，错题 PDF 生成失败，请联系教师补生成。';
 	          if (submissionStatus === 0) {
 	              closeAnswerModal();
 	              showScoreDetailModal(
@@ -4305,9 +4291,9 @@
         detailItem.innerHTML = `<strong>第${item.questionNumber}题：</strong> ${item.statusText}<span class="ml-2"> | </span> 你的答案: <span class="font-bold">${item.yourAnswer}</span><span class="ml-2"> | </span> 正确答案: <span class="font-bold">${typeof item.correctAnswer=="string"?item.correctAnswer:item.correctAnswer.answer}</span> <span class="ml-2 font-bold text-xs bg-white/50 px-1.5 py-0.5 rounded shadow-sm">+${item.scoreEarned}分</span>`;
         scoreDetailList.appendChild(detailItem);
       });
-      if (currentPaper && currentPaper.fillInBlankCount > 0 && uploadedFbImages && uploadedFbImages.length > 0) {
+      if (currentPaper && currentPaper.fillInBlankCount > 0 && confirmedFbImages.length > 0) {
         let fbVideosHtml = ''; if (currentPaper.fillBlankVideos && currentPaper.fillBlankVideos.some(v => v)) { fbVideosHtml = '<div class="mt-4 p-3 bg-indigo-50 rounded-lg border border-indigo-100"><h5 class="text-sm font-bold text-indigo-800 mb-2">填空题视频讲解</h5><div class="space-y-2">'; currentPaper.fillBlankVideos.forEach((video, i) => { if (video) fbVideosHtml += `<div class="flex items-center space-x-2"><span class="text-xs font-medium text-gray-600 w-16">第 ${i + 1} 题:</span><button onclick="playExplanationVideo('./video/${video}', '第 ${i + 1} 道填空题讲解')" class="text-xs bg-white border border-indigo-200 text-indigo-700 px-3 py-1 rounded-full hover:bg-indigo-50 transition-colors flex items-center shadow-sm"><i class="fa fa-play-circle mr-1.5 text-indigo-600"></i> 观看视频</button></div>`; }); fbVideosHtml += '</div></div>'; } 
-        let stuImagesHtml = ''; if (Array.isArray(uploadedFbImages)) { stuImagesHtml = uploadedFbImages.map(url => `<img src="${url}" class="w-full h-auto max-h-[300px] rounded object-contain cursor-pointer hover:opacity-90 mb-2" onclick="showImagePreview(this.src)" />`).join(''); } else { stuImagesHtml = `<img src="${uploadedFbImages}" class="w-full h-auto max-h-[300px] rounded object-contain cursor-pointer hover:opacity-90" onclick="showImagePreview(this.src)" />`; }
+        const stuImagesHtml = confirmedFbImages.map(url => `<img src="${escapeHtmlText(url)}" alt="答卷照片" class="w-full h-auto max-h-[300px] rounded object-contain cursor-pointer hover:opacity-90 mb-2" onclick="showImagePreview(this.src)" />`).join('');
         let answerImagesHtml = ''; if (Array.isArray(currentPaper.fillInBlankAnswerImage)) { answerImagesHtml = `<div class="flex flex-wrap gap-2">` + currentPaper.fillInBlankAnswerImage.map(url => `<img src="${url}" class="h-24 w-auto rounded object-contain cursor-pointer hover:opacity-90 border shadow-sm" onclick="showImagePreview(this.src)" />`).join('') + `</div>`; } else { answerImagesHtml = `<img src="${currentPaper.fillInBlankAnswerImage || ''}" class="w-full h-auto max-h-[300px] rounded object-contain cursor-pointer hover:opacity-90" onclick="showImagePreview(this.src)" />`; }
         const fbDetailItem = document.createElement('div'); fbDetailItem.className = 'mt-4 p-3 rounded-lg bg-gray-50 border'; fbDetailItem.innerHTML = `<h4 class="font-bold text-gray-700 mb-3">填空题部分 (自评得分: ${fbSelfScore || 0}分)</h4><div class="grid md:grid-cols-2 gap-4"><div class="border rounded-lg p-2"><h5 class="text-center font-bold mb-2 text-xs text-gray-500">你的答卷</h5><div class="max-h-[400px] overflow-y-auto space-y-2">${stuImagesHtml}</div></div><div class="border rounded-lg p-2 bg-green-50"><h5 class="text-center font-bold mb-2 text-xs text-green-700">参考答案</h5>${answerImagesHtml}</div></div>${fbVideosHtml}`; scoreDetailList.appendChild(fbDetailItem);
       }
@@ -4669,5 +4655,6 @@
     })();
   </script>
 
+  <script src="js/wrong-pdfs.js"></script>
 </body>
 </html>

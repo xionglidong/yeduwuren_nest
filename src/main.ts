@@ -49,6 +49,7 @@ async function bootstrap(): Promise<void> {
     const urlPath = req.path === '/' ? '/index.html' : req.path;
     const filePath = path.join(rootDir, urlPath);
 
+    if (filePath.startsWith(path.join(rootDir, 'wrongpdf') + path.sep)) return next();
     if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
       return res.sendFile(filePath);
     }

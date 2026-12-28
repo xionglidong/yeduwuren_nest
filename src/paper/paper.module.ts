@@ -1,3 +1,5 @@
+import { WrongPdfController } from './wrong-pdf.controller';
+import { WrongPdfService } from './wrong-pdf.service';
 import { Module } from '@nestjs/common';
 import { PaperController } from './controllers/paper.controller';
 import { PaperService } from './services/paper.service';
@@ -6,8 +8,8 @@ import { StudentModule } from '../student/student.module';
 
 @Module({
   imports: [StudentModule],
-  controllers: [PaperController],
-  providers: [PaperService, PaperRepository],
+  controllers: [PaperController, WrongPdfController],
+  providers: [WrongPdfService, PaperService, PaperRepository],
   exports: [PaperService, PaperRepository],
 })
 export class PaperModule {}

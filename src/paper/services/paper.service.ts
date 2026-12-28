@@ -1,3 +1,4 @@
+import { WrongPdfService } from '../wrong-pdf.service';
 import { BadRequestException, Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { PaperRepository } from '../repositories/paper.repository';
 import { StudentRepository } from '../../student/student.repository';
@@ -27,6 +28,7 @@ export class PaperService {
   private readonly logger = new Logger(PaperService.name);
 
   constructor(
+    private readonly wrongPdf: WrongPdfService,
     private readonly paperRepository: PaperRepository,
     private readonly studentRepository: StudentRepository,
   ) {}
@@ -97,7 +99,7 @@ export class PaperService {
 
   // ─── Submissions ──────────────────────────────────────────────────────────
 
-  async submitPaper(dto: SubmitPaperDto): Promise<StudentAnswer> {
+  async submitPaper(dto: SubmitPaperDto): Promise<StudentAnswer & { wrongPdfFailed?: boolean }> {
     const paper = await this.paperRepository.findPaperById(dto.paperId);
     const previousSubmissions = await this.paperRepository.findSubmissionsByStudent(dto.studentId);
     const paperSubmissions = previousSubmissions.filter((s) => s.paperId === dto.paperId);
@@ -228,7 +230,7 @@ export class PaperService {
       }
     }
 
-    return this.paperRepository.createSubmission(
+    const submission = await this.paperRepository.createSubmission(
       dto,
       finalScore,
       totalPoints,
@@ -236,6 +238,16 @@ export class PaperService {
       status,
       existingPartial?.id,
     );
+    // 续答会沿用首份答卷的 isFirstSubmission 标记，必须按保存前的记录判断。
+    if (paper && paperSubmissions.length === 0) {
+      try {
+        await this.wrongPdf.onSubmission(paper, submission, isNaN(date.getTime()) ? new Date() : date);
+      } catch (error) {
+        this.logger.warn(`错题 PDF 生成失败，答卷 ${submission.id}: ${error}`);
+        return { ...submission, wrongPdfFailed: true };
+      }
+    }
+    return submission;
   }
 
   async getAllSubmissions(): Promise<FormattedStudentAnswer[]> {
